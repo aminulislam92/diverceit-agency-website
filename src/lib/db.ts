@@ -4,7 +4,7 @@ import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { SEED, SEED_SETTINGS } from "@/content/seed";
 import { latin } from "./phone";
-import { ACTIVE_STATUS, OPEN_STATUS, type Client, type CollectionName, type EntryOf, type Message, type Project, type Settings } from "./schema";
+import { ACTIVE_STATUS, OPEN_STATUS, type Client, type CollectionName, type EntryOf, type Message, type Payment, type Project, type Settings } from "./schema";
 
 export const DATA_DIR = path.resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || "./data");
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
@@ -38,6 +38,15 @@ const MIGRATIONS = [
      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
    );
    CREATE INDEX projects_client ON projects (client_id);`,
+  `CREATE TABLE payments (
+     id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE RESTRICT,
+     amount INTEGER NOT NULL CHECK (amount > 0), method TEXT NOT NULL, reference TEXT NOT NULL DEFAULT '',
+     paid_on TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+     voided_at TEXT NOT NULL DEFAULT '', void_reason TEXT NOT NULL DEFAULT '',
+     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );
+   CREATE INDEX payments_project ON payments (project_id);
+   CREATE INDEX payments_day ON payments (paid_on);`,
 ];
 
 function migrate(db: DatabaseSync) {
@@ -179,14 +188,31 @@ export function clients(q = "") {
   );
 }
 
-export type ProjectRow = Project & { client: string; organisation: string };
-const PROJECTS = "SELECT p.*, c.name client, c.organisation FROM projects p JOIN clients c ON c.id = p.client_id";
+/** `paid` is what has come in so far, without cancelled payments. What is due is never stored, always price - paid. */
+export type ProjectRow = Project & { client: string; organisation: string; phone: string; paid: number };
+const PROJECTS = `SELECT p.*, c.name client, c.organisation, c.phone,
+  (SELECT coalesce(sum(amount), 0) FROM payments WHERE project_id = p.id AND voided_at = '') paid
+  FROM projects p JOIN clients c ON c.id = p.client_id`;
 const ACTIVE = ACTIVE_STATUS.map((s) => `'${s}'`).join(", ");
 
 /** Projects being worked on, the nearest last day first; those without one come after. */
 export const activeProjects = () => all<ProjectRow>(`${PROJECTS} WHERE p.status IN (${ACTIVE}) ORDER BY p.due_on = '', p.due_on, p.id`);
 export const projectsWith = (status: string) => all<ProjectRow>(`${PROJECTS} WHERE p.status = ? ORDER BY p.id DESC LIMIT 500`, status);
 export const projectsOf = (clientId: number) => all<ProjectRow>(`${PROJECTS} WHERE p.client_id = ? ORDER BY p.id DESC`, clientId);
+
+export const project = (id: number) => get<ProjectRow>(`${PROJECTS} WHERE p.id = ?`, id);
+/** Money still to come, the largest first. Work that was stopped isn't expected to be paid. */
+export const unpaidProjects = () =>
+  all<ProjectRow>(`SELECT * FROM (${PROJECTS}) WHERE price > paid AND status <> 'stopped' ORDER BY price - paid DESC, id`);
+
+export type PaymentRow = Payment & { title: string; client_id: number; client: string };
+const PAYMENTS = `SELECT y.*, p.title, p.client_id, c.name client FROM payments y
+  JOIN projects p ON p.id = y.project_id JOIN clients c ON c.id = p.client_id`;
+export const payment = (id: number) => get<PaymentRow>(`${PAYMENTS} WHERE y.id = ?`, id);
+export const paymentsOf = (projectId: number) => all<PaymentRow>(`${PAYMENTS} WHERE y.project_id = ? ORDER BY y.paid_on, y.id`, projectId);
+export const paymentsIn = (month: string) => all<PaymentRow>(`${PAYMENTS} WHERE substr(y.paid_on, 1, 7) = ? ORDER BY y.paid_on DESC, y.id DESC`, month);
+export const paidIn = (month: string) =>
+  get<{ n: number }>("SELECT coalesce(sum(amount), 0) n FROM payments WHERE voided_at = '' AND substr(paid_on, 1, 7) = ?", month)!.n;
 
 /** Counts one try for this key; false once there have been more than `max` in the window. */
 export function allow(key: string, max: number, minutes: number) {

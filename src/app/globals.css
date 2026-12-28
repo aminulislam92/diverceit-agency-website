@@ -18,6 +18,8 @@
   --font-hand: "Atma", "Anek Bangla Variable", cursive;
 }
 
+@page { size: A4; margin: 15mm; }
+
 @layer base {
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
   body { @apply bg-white text-ink font-sans text-[1.0625rem] leading-relaxed; }

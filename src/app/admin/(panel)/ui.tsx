@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { ProjectRow } from "@/lib/db";
+import { paidIn, type PaymentRow, type ProjectRow } from "@/lib/db";
 import { date, num, phone } from "@/lib/i18n";
-import { ACTIVE_STATUS, PROJECT_STATUS, type Message } from "@/lib/schema";
+import { ACTIVE_STATUS, PAY_METHODS, PROJECT_STATUS, type Message } from "@/lib/schema";
+import { voidPayment } from "../money-actions";
+import { AdminForm } from "../forms";
 
 export function Head({ title, children }: { title: string; children?: ReactNode }) {
   return <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h1 className="text-3xl sm:text-4xl">{title}</h1>{children}</div>;
@@ -69,6 +71,7 @@ export function ProjectList({ items, showClient = true }: { items: ProjectRow[];
             <div className="sm:text-right">
               <p><span className="tag bg-wash">{PROJECT_STATUS[p.status]}</span></p>
               <p className="mt-1">{p.price ? `৳${num(p.price, "bn")}` : <span className="text-soft">দাম লেখা হয়নি</span>}</p>
+              {p.price > 0 && p.status !== "stopped" && <p className={p.price > p.paid ? "text-red" : "text-soft"}>{p.price > p.paid ? `বাকি ৳${num(p.price - p.paid, "bn")}` : "পুরো টাকা জমা"}</p>}
             </div>
           </li>
         );
@@ -87,3 +90,66 @@ export function Avatar({ user, className }: { user: { name: string; email: strin
 
 // A Bangla letter can be several characters (কৃ), so it is cut where a reader would.
 const firstLetter = (s: string) => [...new Intl.Segmenter("bn").segment(s)][0]?.segment.toUpperCase() ?? "";
+
+/** Payments with their receipts. A cancelled one stays in the list, struck through, with the reason. */
+export function PaymentList({ items, showProject = true }: { items: PaymentRow[]; showProject?: boolean }) {
+  return (
+    <ul className="border-t-2 border-rule">
+      {items.map((y) => (
+        <li key={y.id} className="grid gap-x-8 gap-y-1 border-b-2 border-rule py-3.5 sm:grid-cols-[1fr_auto]">
+          <div className="min-w-0">
+            <p className={y.voided_at ? "text-soft line-through" : ""}><span className="text-lg font-bold">৳{num(y.amount, "bn")}</span><span className="ml-3">{date(y.paid_on, "bn")}, {PAY_METHODS[y.method].bn}{y.reference && `, ${y.reference}`}</span></p>
+            {showProject && <p className="truncate"><Link href={`/admin/projects/${y.project_id}`} className="hover:underline">{y.client}, {y.title}</Link></p>}
+            {y.note && <p className="text-soft">{y.note}</p>}
+            {y.voided_at && <p className="font-medium text-red">বাতিল: {y.void_reason}</p>}
+          </div>
+          {!y.voided_at && (
+            <div className="flex flex-wrap items-start gap-x-5 sm:justify-end">
+              <a className="link" href={`/admin/print/receipt/${y.id}`} target="_blank">রসিদ</a>
+              <details className="open:basis-full">
+                <summary className="list-none underline underline-offset-4 hover:text-red [&::-webkit-details-marker]:hidden">বাতিল</summary>
+                <AdminForm action={voidPayment.bind(null, y.id)} submit="জমাটা বাতিল করুন" className="mt-3 max-w-sm space-y-3 border-2 border-red p-4">
+                  <label className="block"><span className="mb-1.5 block font-semibold">কেন বাতিল?</span><input name="reason" maxLength={300} className="field" /></label>
+                </AdminForm>
+              </details>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export const monthName = (m: string, month: "short" | "long" = "long", year = true) =>
+  new Date(`${m}-01T00:00:00Z`).toLocaleDateString("bn-BD", { month, ...(year && { year: "numeric" }), timeZone: "UTC" });
+
+/** The month `plus` months from this one, as YYYY-MM. */
+export function shiftMonth(m: string, plus: number) {
+  const d = new Date(`${m}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + plus);
+  return d.toISOString().slice(0, 7);
+}
+
+/** Money received in each of the last six months. Every bar carries its own figure, so there is no axis to read. */
+export function MonthChart() {
+  const now = dhakaDay().slice(0, 7);
+  const months = [-5, -4, -3, -2, -1, 0].map((n) => shiftMonth(now, n)).map((m) => ({ m, total: paidIn(m) }));
+  const top = Math.max(...months.map((x) => x.total));
+  if (!top) return null;
+  return (
+    <figure className="max-w-2xl">
+      <figcaption className="mb-5 text-2xl font-bold">শেষ ৬ মাসের জমা</figcaption>
+      <ol className="flex border-b-2 border-ink">
+        {months.map((x) => (
+          <li key={x.m} className="flex h-52 flex-1 flex-col items-center justify-end">
+            <Link href={`/admin/payments?month=${x.m}`} aria-label={`${monthName(x.m)}: ৳${num(x.total, "bn")}`} className="group flex h-full w-full flex-col items-center justify-end">
+              <span className="text-sm tabular-nums sm:text-base">{x.total ? num(x.total, "bn") : "০"}</span>
+              <span className="mt-1 w-6 rounded-t bg-ink group-hover:bg-soft" style={{ height: `${(x.total / top) * 80}%` }} />
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <ol aria-hidden="true" className="flex pt-2 text-sm text-soft">{months.map((x) => <li key={x.m} className="flex-1 text-center">{monthName(x.m, "short", false)}</li>)}</ol>
+    </figure>
+  );
+}

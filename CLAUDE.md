@@ -32,7 +32,7 @@ Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS 4, SQLite thr
 - Every admin action starts with `await requireAdmin()`. A protected page does not protect the action.
 - SQL always with `?` parameters. Never put a value into the SQL text.
 - Change tables only by adding to the end of `MIGRATIONS`; never edit a released one. Try it on a copy of an old database.
-- Money is a whole number of taka (INTEGER), never a float.
+- Money is a whole number of taka (INTEGER), never a float. What is due is always computed (price minus payments that are not voided), never stored. Payments are voided with a reason, never deleted or edited.
 - Times are stored in UTC; days the admin picks (`follow_up`) are Dhaka dates. Use `dhakaDay()` and `when()`.
 - Form values go through `src/lib/parse.ts`: `text()`, `money()`, `isDay()`.
 - Phone numbers go through `cleanPhone()`; Bangla digits must work wherever a number is typed.

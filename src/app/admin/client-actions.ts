@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { db, get, run } from "@/lib/db";
+import { db, get, project, run } from "@/lib/db";
+import { num } from "@/lib/i18n";
 import { isDay, money, text } from "@/lib/parse";
 import { cleanPhone, isEmail } from "@/lib/phone";
 import { PROJECT_STATUS, type Client, type Message } from "@/lib/schema";
@@ -42,13 +43,16 @@ export async function deleteClient(id: number) {
 
 export async function saveProject(id: number | null, _: FormState, form: FormData): Promise<FormState> {
   await requireAdmin();
-  if (id && !get("SELECT 1 FROM projects WHERE id = ?", id)) return { error: "এই প্রজেক্ট আর নেই, হয়তো মুছে ফেলা হয়েছে।" };
+  const old = id ? project(id) : undefined;
+  if (id && !old) return { error: "এই প্রজেক্ট আর নেই, হয়তো মুছে ফেলা হয়েছে।" };
   const clientId = Number(text(form, "client_id", 15));
   if (!Number.isSafeInteger(clientId) || !get("SELECT 1 FROM clients WHERE id = ?", clientId)) return { error: "ক্লায়েন্ট বাছুন।" };
   const title = text(form, "title", 200);
   if (!title) return { error: "কী কাজ, সেটা লিখুন।" };
   const price = money(text(form, "price", 20));
   if (price === undefined) return { error: "মোট দাম শুধু সংখ্যায় লিখুন। যেমন: 25000" };
+  if (old?.paid && price < old.paid) return { error: `৳${num(old.paid, "bn")} জমা লেখা আছে, দাম তার চেয়ে কম হতে পারে না।` };
+  if (old?.paid && clientId !== old.client_id) return { error: "টাকা জমা লেখা আছে, তাই ক্লায়েন্ট বদলানো যায় না।" };
   const status = text(form, "status", 20);
   if (!Object.hasOwn(PROJECT_STATUS, status)) return { error: "অবস্থা বাছুন।" };
   const start = text(form, "start_on", 10);
@@ -67,6 +71,8 @@ export async function saveProject(id: number | null, _: FormState, form: FormDat
 
 export async function deleteProject(id: number) {
   await requireAdmin();
+  // As above: money that was written down keeps its project.
+  if (get("SELECT 1 FROM payments WHERE project_id = ?", id)) redirect(`/admin/projects/${id}`);
   run("DELETE FROM projects WHERE id = ?", id);
   redirect("/admin/projects?deleted=1");
 }
@@ -80,11 +86,11 @@ export async function startProject(messageId: number): Promise<FormState> {
   const made = get<{ id: number }>("SELECT id FROM projects WHERE message_id = ?", m.id);
   if (made) redirect(`/admin/projects/${made.id}`); // pressed twice
   db().exec("BEGIN IMMEDIATE");
-  let project: number | bigint;
+  let created: number | bigint;
   try {
     const known = m.phone ? get<Client>("SELECT * FROM clients WHERE phone = ? ORDER BY id", m.phone) : undefined;
     const client = known?.id ?? run("INSERT INTO clients (name, organisation, phone, email, address, note) VALUES (?, '', ?, ?, '', '')", m.name, m.phone, m.email).lastInsertRowid;
-    project = run(
+    created = run(
       "INSERT INTO projects (client_id, message_id, title, price, start_on, note) VALUES (?, ?, ?, ?, ?, ?)",
       client, m.id, m.topic || "নতুন কাজ", m.amount, dhakaDay(), m.note,
     ).lastInsertRowid;
@@ -93,5 +99,5 @@ export async function startProject(messageId: number): Promise<FormState> {
     db().exec("ROLLBACK");
     throw e;
   }
-  redirect(`/admin/projects/${project}?made=1`);
+  redirect(`/admin/projects/${created}?made=1`);
 }

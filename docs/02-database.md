@@ -37,7 +37,7 @@ SQLite, Node.js-এর নিজের `node:sqlite` দিয়ে। আল�
 | testimonial | quote★, name★, role★ |
 
 ### `settings`: সাইট সেটিংস
-একটাই সারি (`id = 1`), `data` JSON: heroTitle★, heroText★, about★, phone, whatsapp, email, address★, facebook, linkedin, youtube, notifyEmail
+একটাই সারি (`id = 1`), `data` JSON: heroTitle★, heroText★, about★, phone, whatsapp, email, address★, payInfo★, facebook, linkedin, youtube, notifyEmail
 
 ### `messages`: কাস্টমার ও ফলো-আপ
 | কলাম | ধরন | কী |
@@ -81,6 +81,18 @@ id, name, organisation, phone, email, address, note, created_at (UTC)। এক�
 
 সাইটে দেখানো কাজ আলাদা: সেটা `entries`-এর `work`।
 
+### `payments`: জমা
+| কলাম | কী |
+|---|---|
+| project_id → projects | জমা থাকলে প্রজেক্ট মোছা যায় না |
+| amount | পুরো টাকায়, শূন্যের বেশি |
+| method | `cash`, `bkash`, `nagad`, `rocket`, `bank`, `other` |
+| reference, note | লেনদেন নম্বর, নোট |
+| paid_on | টাকা পাওয়ার দিন, ঢাকার `YYYY-MM-DD` |
+| voided_at, void_reason | বাতিল হলে সময় (UTC) ও কারণ; খালি মানে চালু |
+
+**টাকার নিয়ম:** সব টাকা পুরো টাকায় INTEGER, কখনো দশমিক ভগ্নাংশ (float) নয়। বাকি কোথাও জমা থাকে না, প্রতিবার `price` থেকে বাতিল নয় এমন জমার যোগফল বাদ দিয়ে বের হয়। ভুল জমা মোছা যায় না, কারণ লিখে বাতিল হয়। ইনভয়েস (`INV-০০০১`) প্রজেক্টের id থেকে, রসিদ (`RCV-০০০১`) জমার id থেকে; আলাদা টেবিল নেই।
+
 ### `hits`: বারবার চেষ্টা ঠেকানো
 key (যেমন `login:<IP>`), at (মিলিসেকেন্ড)। ২৪ ঘণ্টার পুরনোগুলো মুছে যায়।
 
@@ -110,20 +122,19 @@ key (যেমন `login:<IP>`), at (মিলিসেকেন্ড)। ২�
 | ৩ | নতুন টেবিল `codes` |
 | ৪ | নতুন টেবিল `smtp` |
 | ৫ | নতুন টেবিল `clients`, `projects` |
+| ৬ | নতুন টেবিল `payments` |
 
 শুধু অ্যাডমিন ফর্মের ঘর বাড়াতে migration লাগে না: `src/lib/schema.ts`-এ এক লাইন যোগ করুন।
 
 ## ৩. পরিকল্পনা (এখনো তৈরি হয়নি)
 
-ধাপ ৬.৩ থেকে ৬.৫-এর খসড়া। বানানোর সময় বদলাতে পারে।
+ধাপ ৬.৪ ও ৬.৫-এর খসড়া। বানানোর সময় বদলাতে পারে।
 
 | টেবিল | কলাম |
 |---|---|
-| payments | id, project_id → projects, amount, method (`cash`/`bkash`/`bank`/…), reference, paid_on, note |
 | renewals | id, client_id → clients, kind (`domain`/`hosting`/`yearly`), title, amount, due_on |
 | views | day, path, count (IP বা কুকি ছাড়া) |
 
-**টাকার নিয়ম:** সব টাকা পুরো টাকায় INTEGER, কখনো দশমিক ভগ্নাংশ (float) নয়। পয়সা লাগলে সব টেবিলে একসঙ্গে পয়সায় রাখতে হবে। বাকি আলাদা করে জমা থাকবে না, প্রতিবার `price - SUM(payments.amount)`। ভুল জমা মোছা যাবে না, বাতিল হিসেবে চিহ্নিত হবে।
 
 ## ৪. ব্যাকআপ
 

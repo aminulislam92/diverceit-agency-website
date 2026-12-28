@@ -42,6 +42,8 @@
 | `/admin/clients` (`?q=`), `/admin/clients/new`, `/admin/clients/[id]` | ক্লায়েন্ট |
 | `/admin/work`, `/service`, `/post`, `/faq`, `/testimonial` | তালিকা (`[collection]`) |
 | `/admin/[collection]/new`, `/admin/[collection]/[id]` | যোগ ও বদল |
+| `/admin/payments` (`?month=YYYY-MM`) | মাসের জমা, কার কাছে বাকি |
+| `/admin/print/invoice/[id]`, `/admin/print/receipt/[id]` (`?lang=en`) | প্রিন্টের পাতা; মেনু ছাড়া, তাই `(panel)`-এর বাইরে, নিজেরাই `requireAdmin()` ডাকে |
 | `/admin/media` | ছবি |
 | `/admin/settings` | সাইট সেটিংস |
 | `/admin/profile` | নাম, ছবি, ইমেইল, পাসওয়ার্ড, অন্য ডিভাইস থেকে লগআউট |
@@ -64,7 +66,8 @@
 | `saveSettings` | ওই | হ্যাঁ | সেটিংস |
 | `saveMessage`, `deleteMessage` | ওই | হ্যাঁ | কাস্টমার ও ফলো-আপ |
 | `saveClient`, `deleteClient`, `saveProject`, `deleteProject` | `src/app/admin/client-actions.ts` | হ্যাঁ | ক্লায়েন্ট ও প্রজেক্ট |
-| `startProject` | ওই | হ্যাঁ | "কাজ পাওয়া গেছে" মেসেজ থেকে ক্লায়েন্ট ও প্রজেক্ট |
+| `savePayment`, `voidPayment` | `src/app/admin/money-actions.ts` | হ্যাঁ | জমা লেখা ও বাতিল |
+| `startProject` | `src/app/admin/client-actions.ts` | হ্যাঁ | "কাজ পাওয়া গেছে" মেসেজ থেকে ক্লায়েন্ট ও প্রজেক্ট |
 | `uploadImage`, `deleteImage` | `src/app/admin/actions.ts` | হ্যাঁ | ছবি: JPG, PNG, WebP, GIF, AVIF; ৫ MB পর্যন্ত |
 
 `login`, `logout`, `requestReset` ও `resetPassword` ছাড়া `actions.ts`-এর প্রতিটা অ্যাকশন `await requireAdmin()` দিয়ে শুরু হয়। নতুন অ্যাকশনেও তাই করতে হবে: পাতা আটকানো থাকলেও অ্যাকশন বাইরে থেকে সরাসরি ডাকা যায়।
@@ -88,7 +91,6 @@
 
 | ঠিকানা | ধাপ |
 |---|---|
-| `/admin/payments`, `/admin/projects/[id]/invoice` | ৬.৩ |
 | `/admin/renewals` | ৬.৪ |
 | `/admin/visitors` | ৬.৫ |
 | `/pay/[token]`, `/api/pay/…` | ৬.৬, পেমেন্ট গেটওয়ে নিলে |

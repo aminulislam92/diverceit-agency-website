@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { activeProjects, all, get, todo, upcoming } from "@/lib/db";
+import { activeProjects, all, get, paidIn, todo, unpaidProjects, upcoming } from "@/lib/db";
 import { date, num, tr, type Text } from "@/lib/i18n";
 import { COLLECTIONS, isCollection, MESSAGE_STATUS, type Message } from "@/lib/schema";
-import { daysBetween, dhakaDay, Head, messageLink, ProjectList, Reach, when } from "./ui";
+import { daysBetween, dhakaDay, Head, messageLink, MonthChart, ProjectList, Reach, when } from "./ui";
 
 /** One person to talk to: who, why now, and how to reach them. */
 function Person({ m, why, late }: { m: Message; why: string; late?: boolean }) {
@@ -37,12 +37,14 @@ export default function Dashboard() {
         ? <p className="border-y-2 border-rule py-5 text-lg">আজ কাউকে ফোন করা বাকি নেই। নতুন মেসেজ এলে বা কারও সঙ্গে কথা বলার দিন হলে এখানে দেখাবে।</p>
         : <ul className="border-t-2 border-rule">{due.map((m) => <Person key={m.id} m={m} why={why(m)} late={!!m.follow_up && m.follow_up < today} />)}</ul>}
 
-      <dl className="mt-10 grid grid-cols-2 gap-x-6 border-y-2 border-rule sm:grid-cols-4">
+      <dl className="mt-10 grid grid-cols-2 gap-x-6 border-y-2 border-rule sm:grid-cols-3">
         {[
           ["গত ৩০ দিনে মেসেজ", count("SELECT count(*) n FROM messages WHERE created_at > datetime('now', '-30 days')")],
           ["কথা চলছে", count("SELECT count(*) n FROM messages WHERE status IN ('contacted', 'quoted')")],
           ["দাম পাঠানো আছে", `৳${count("SELECT coalesce(sum(amount), 0) n FROM messages WHERE status = 'quoted'")}`],
           ["চলতি প্রজেক্ট", num(projects.length, "bn")],
+          ["এ মাসের জমা", `৳${num(paidIn(today.slice(0, 7)), "bn")}`],
+          ["মোট বাকি", `৳${num(unpaidProjects().reduce((n, p) => n + p.price - p.paid, 0), "bn")}`],
         ].map(([k, v]) => <div key={k} className="py-5"><dt className="text-soft">{k}</dt><dd className="text-3xl font-bold">{v}</dd></div>)}
       </dl>
 
@@ -59,6 +61,8 @@ export default function Dashboard() {
           <ul className="border-t-2 border-rule">{next.map((m) => <Person key={m.id} m={m} why={date(m.follow_up, "bn")} />)}</ul>
         </>
       )}
+
+      <div className="mt-12"><MonthChart /></div>
 
       {drafts.length > 0 && (
         <>
