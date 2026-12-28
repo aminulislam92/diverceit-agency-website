@@ -18,3 +18,7 @@ export function meta(lang: Lang, path: string, title: string, description: strin
     twitter: { card: "summary_large_image", title, description, images },
   };
 }
+
+/** WhatsApp to a client's number as it is kept: 01… or a foreign one with its country code. */
+export const waTo = (phone: string, text = "") =>
+  `https://wa.me/${phone.startsWith("01") ? `88${phone}` : phone.replace("+", "")}${text && `?text=${encodeURIComponent(text)}`}`;

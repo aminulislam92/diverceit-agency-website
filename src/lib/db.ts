@@ -4,7 +4,7 @@ import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { SEED, SEED_SETTINGS } from "@/content/seed";
 import { latin } from "./phone";
-import { ACTIVE_STATUS, OPEN_STATUS, type Client, type CollectionName, type EntryOf, type Message, type Payment, type Project, type Settings } from "./schema";
+import { ACTIVE_STATUS, OPEN_STATUS, type Client, type CollectionName, type EntryOf, type Message, type Payment, type Project, type Renewal, type Settings } from "./schema";
 
 export const DATA_DIR = path.resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || "./data");
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
@@ -47,6 +47,16 @@ const MIGRATIONS = [
    );
    CREATE INDEX payments_project ON payments (project_id);
    CREATE INDEX payments_day ON payments (paid_on);`,
+  `CREATE TABLE renewals (
+     id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE RESTRICT,
+     kind TEXT NOT NULL, title TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, due_on TEXT NOT NULL,
+     months INTEGER NOT NULL DEFAULT 12, active INTEGER NOT NULL DEFAULT 1, note TEXT NOT NULL DEFAULT '',
+     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );
+   CREATE INDEX renewals_client ON renewals (client_id);
+   ALTER TABLE projects ADD COLUMN renewal_id INTEGER REFERENCES renewals(id) ON DELETE SET NULL;
+   ALTER TABLE projects ADD COLUMN renewal_due TEXT NOT NULL DEFAULT '';
+   CREATE UNIQUE INDEX projects_renewal ON projects (renewal_id, renewal_due) WHERE renewal_id IS NOT NULL;`,
 ];
 
 function migrate(db: DatabaseSync) {
@@ -213,6 +223,17 @@ export const paymentsOf = (projectId: number) => all<PaymentRow>(`${PAYMENTS} WH
 export const paymentsIn = (month: string) => all<PaymentRow>(`${PAYMENTS} WHERE substr(y.paid_on, 1, 7) = ? ORDER BY y.paid_on DESC, y.id DESC`, month);
 export const paidIn = (month: string) =>
   get<{ n: number }>("SELECT coalesce(sum(amount), 0) n FROM payments WHERE voided_at = '' AND substr(paid_on, 1, 7) = ?", month)!.n;
+
+/** With the bill for the period that is about to end, when one has been made. */
+export type RenewalRow = Renewal & { client: string; organisation: string; phone: string; bill_id: number | null; bill_price: number; bill_paid: number };
+const RENEWALS = `SELECT r.*, c.name client, c.organisation, c.phone, b.id bill_id, coalesce(b.price, 0) bill_price,
+  (SELECT coalesce(sum(amount), 0) FROM payments WHERE project_id = b.id AND voided_at = '') bill_paid
+  FROM renewals r JOIN clients c ON c.id = r.client_id LEFT JOIN projects b ON b.renewal_id = r.id AND b.renewal_due = r.due_on`;
+export const renewal = (id: number) => get<RenewalRow>(`${RENEWALS} WHERE r.id = ?`, id);
+export const renewals = (active: boolean) => all<RenewalRow>(`${RENEWALS} WHERE r.active = ? ORDER BY r.due_on, r.id`, active ? 1 : 0);
+export const renewalsOf = (clientId: number) => all<RenewalRow>(`${RENEWALS} WHERE r.client_id = ? ORDER BY r.active DESC, r.due_on, r.id`, clientId);
+/** Everything that ends on or before this day, what has already ended included. */
+export const renewalsBy = (day: string) => all<RenewalRow>(`${RENEWALS} WHERE r.active = 1 AND r.due_on <= ? ORDER BY r.due_on, r.id`, day);
 
 /** Counts one try for this key; false once there have been more than `max` in the window. */
 export function allow(key: string, max: number, minutes: number) {

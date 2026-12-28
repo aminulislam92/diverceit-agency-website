@@ -12,3 +12,11 @@ export function money(typed: string) {
 
 /** A real date as YYYY-MM-DD, or empty. */
 export const isDay = (s: string) => s === "" || (/^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toJSON()?.slice(0, 10) === s);
+
+/** The same day some months later, or that month's last day when it is shorter (31 January + 1 = 28 February). */
+export function addMonths(day: string, months: number) {
+  const [y, m, d] = day.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + months + 1, 0));
+  last.setUTCDate(Math.min(d, last.getUTCDate()));
+  return last.toISOString().slice(0, 10);
+}

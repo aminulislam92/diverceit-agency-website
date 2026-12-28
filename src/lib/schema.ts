@@ -150,6 +150,8 @@ export const ACTIVE_STATUS: readonly string[] = ["waiting", "running", "review"]
 
 export type Project = {
   id: number; client_id: number; message_id: number | null; title: string;
+  /** Set on a bill for a renewal: which one, and the end of the period it was made for. */
+  renewal_id: number | null; renewal_due: string;
   /** Agreed price in whole taka; 0 when not settled. */
   price: number;
   status: ProjectStatus;
@@ -174,4 +176,19 @@ export type Payment = {
   /** Set when it was written by mistake: it stays on record but no longer counts. */
   voided_at: string; void_reason: string;
   created_at: string;
+};
+
+export const RENEWAL_KINDS = {
+  domain: "ডোমেইন", hosting: "হোস্টিং", software: "সফটওয়্যারের ফি", care: "দেখাশোনা", other: "অন্য কিছু",
+} as const;
+export const PERIODS: Record<number, string> = { 12: "প্রতি বছর", 6: "৬ মাস পরপর", 3: "৩ মাস পরপর", 1: "প্রতি মাস" };
+
+/** Something a client pays for again and again. */
+export type Renewal = {
+  id: number; client_id: number; kind: keyof typeof RENEWAL_KINDS; title: string;
+  /** The fee in whole taka; 0 when not settled. */
+  amount: number;
+  /** The Dhaka date the current period ends. */
+  due_on: string;
+  months: number; active: number; note: string; created_at: string;
 };

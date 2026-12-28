@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { paidIn, type PaymentRow, type ProjectRow } from "@/lib/db";
+import { paidIn, type PaymentRow, type ProjectRow, type RenewalRow } from "@/lib/db";
 import { date, num, phone } from "@/lib/i18n";
-import { ACTIVE_STATUS, PAY_METHODS, PROJECT_STATUS, type Message } from "@/lib/schema";
+import { ACTIVE_STATUS, PAY_METHODS, PROJECT_STATUS, RENEWAL_KINDS, type Message } from "@/lib/schema";
+import { waTo } from "@/lib/site";
 import { voidPayment } from "../money-actions";
 import { AdminForm } from "../forms";
 
@@ -31,7 +32,7 @@ export function Reach({ m }: { m: { name: string; phone: string; email: string }
   return (
     <span className="flex flex-wrap gap-x-5 gap-y-1">
       {m.phone && <a className="link" href={`tel:${local ? `+88${m.phone}` : m.phone}`}>{phone(m.phone, "bn")}</a>}
-      {m.phone && <a className="link" href={`https://wa.me/${local ? `88${m.phone}` : m.phone.replace("+", "")}`} target="_blank" rel="noopener" aria-label={`WhatsApp: ${m.name}`}>WhatsApp</a>}
+      {m.phone && <a className="link" href={waTo(m.phone)} target="_blank" rel="noopener" aria-label={`WhatsApp: ${m.name}`}>WhatsApp</a>}
       {m.email && <a className="link break-all" href={`mailto:${m.email}`}>{m.email}</a>}
     </span>
   );
@@ -151,5 +152,41 @@ export function MonthChart() {
       </ol>
       <ol aria-hidden="true" className="flex pt-2 text-sm text-soft">{months.map((x) => <li key={x.m} className="flex-1 text-center">{monthName(x.m, "short", false)}</li>)}</ol>
     </figure>
+  );
+}
+
+/** A reminder ready to send, worded for whether the period has ended yet. */
+export const remindRenewal = (r: RenewalRow) =>
+  waTo(
+    r.phone,
+    `আসসালামু আলাইকুম। Diverce IT থেকে বলছি। “${r.title}” (${RENEWAL_KINDS[r.kind]})-এর মেয়াদ ${date(r.due_on, "bn")} তারিখে শেষ ${r.due_on < dhakaDay() ? "হয়ে গেছে" : "হবে"}।${
+      r.amount ? ` নবায়ন ফি ৳${num(r.bill_id ? r.bill_price - r.bill_paid || r.amount : r.amount, "bn")}।` : ""
+    } চালু রাখতে চাইলে জানাবেন। ধন্যবাদ।`,
+  );
+
+export function RenewalList({ items, showClient = true }: { items: RenewalRow[]; showClient?: boolean }) {
+  return (
+    <ul className="border-t-2 border-rule">
+      {items.map((r) => {
+        const left = daysBetween(dhakaDay(), r.due_on);
+        const paid = r.bill_id && r.bill_paid >= r.bill_price;
+        return (
+          <li key={r.id} className="grid gap-x-8 gap-y-1 border-b-2 border-rule py-4 sm:grid-cols-[1fr_auto]">
+            <div className="min-w-0">
+              <p><Link href={`/admin/renewals/${r.id}`} className="text-lg font-bold hover:text-red">{r.title}</Link><span className="ml-3 text-soft">{RENEWAL_KINDS[r.kind]}</span></p>
+              {showClient && <p className="truncate"><Link href={`/admin/clients/${r.client_id}`} className="hover:underline">{[r.client, r.organisation].filter(Boolean).join(", ")}</Link></p>}
+              <p className={r.active && left <= 7 ? "font-medium text-red" : "text-soft"}>
+                {!r.active ? "বন্ধ" : left < 0 ? `${num(-left, "bn")} দিন আগে মেয়াদ শেষ, ${date(r.due_on, "bn")}` : left ? `${num(left, "bn")} দিন বাকি, মেয়াদ ${date(r.due_on, "bn")}` : "আজ মেয়াদ শেষ"}
+              </p>
+            </div>
+            <div className="sm:text-right">
+              <p>{r.amount ? `৳${num(r.amount, "bn")}` : <span className="text-soft">টাকা লেখা হয়নি</span>}</p>
+              {r.bill_id && <p><Link href={`/admin/projects/${r.bill_id}`} className={`hover:underline ${paid ? "text-soft" : "text-red"}`}>{paid ? "বিলের টাকা জমা" : `বিল বাকি ৳${num(r.bill_price - r.bill_paid, "bn")}`}</Link></p>}
+              {!!r.active && r.phone && !paid && left <= 30 && <p><a className="link" href={remindRenewal(r)} target="_blank" rel="noopener" aria-label={`WhatsApp-এ মনে করান: ${r.client}`}>WhatsApp-এ মনে করান</a></p>}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

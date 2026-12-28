@@ -35,8 +35,8 @@ export async function saveClient(id: number | null, _: FormState, form: FormData
 
 export async function deleteClient(id: number) {
   await requireAdmin();
-  // The page hides the button while there are projects; this is for a page left open.
-  if (get("SELECT 1 FROM projects WHERE client_id = ?", id)) redirect(`/admin/clients/${id}`);
+  // The page hides the button while there are projects or renewals; this is for a page left open.
+  if (get("SELECT 1 FROM projects WHERE client_id = ?1 UNION SELECT 1 FROM renewals WHERE client_id = ?1", id)) redirect(`/admin/clients/${id}`);
   run("DELETE FROM clients WHERE id = ?", id);
   redirect("/admin/clients?deleted=1");
 }

@@ -22,6 +22,7 @@ export default async function Panel({ children }: { children: ReactNode }) {
           <NavLink href="/admin/projects">প্রজেক্ট</NavLink>
           <NavLink href="/admin/clients">ক্লায়েন্ট</NavLink>
           <NavLink href="/admin/payments">টাকা</NavLink>
+          <NavLink href="/admin/renewals">নবায়ন</NavLink>
           {Object.entries(COLLECTIONS).map(([k, c]) => <NavLink key={k} href={`/admin/${k}`}>{c.label}</NavLink>)}
           <NavLink href="/admin/media">ছবি</NavLink>
           <NavLink href="/admin/settings">সাইট সেটিংস</NavLink>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { all, paymentsOf, project } from "@/lib/db";
 import { num } from "@/lib/i18n";
 import { PAY_METHODS, PROJECT_STATUS, type Client } from "@/lib/schema";
+import { waTo } from "@/lib/site";
 import { deleteProject, saveProject } from "../../../client-actions";
 import { savePayment } from "../../../money-actions";
 import { AdminForm, Delete } from "../../../forms";
@@ -18,9 +19,10 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const payments = p ? paymentsOf(p.id) : [];
   const due = p ? p.price - p.paid : 0;
   const remind = p && client?.phone && due > 0 &&
-    `https://wa.me/${client.phone.startsWith("01") ? `88${client.phone}` : client.phone.replace("+", "")}?text=${encodeURIComponent(
+    waTo(
+      client.phone,
       `আসসালামু আলাইকুম। Diverce IT থেকে বলছি। “${p.title}” কাজের মোট ৳${num(p.price, "bn")}, জমা হয়েছে ৳${num(p.paid, "bn")}, বাকি আছে ৳${num(due, "bn")}। কবে দিতে সুবিধা হবে জানালে ভালো হয়। ধন্যবাদ।`,
-    )}`;
+    );
   const label = "mb-1.5 block font-semibold";
   return (
     <>
@@ -32,6 +34,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         <div className="mb-8 border-y-2 border-rule py-5">
           <p className="text-lg"><Link href={`/admin/clients/${client.id}`} className="font-bold hover:text-red">{client.name}</Link>{client.organisation && `, ${client.organisation}`}</p>
           <div className="mt-1"><Reach m={client} /></div>
+          {p.renewal_id && <p className="mt-2"><Link className="link" href={`/admin/renewals/${p.renewal_id}`}>নবায়নের বিল, নবায়নটা দেখুন</Link></p>}
           {p.message_id && <p className="mt-2"><Link className="link" href={`/admin/messages/${p.message_id}`}>শুরুর মেসেজটা দেখুন</Link></p>}
         </div>
       )}

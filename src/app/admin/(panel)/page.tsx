@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { activeProjects, all, get, paidIn, todo, unpaidProjects, upcoming } from "@/lib/db";
+import { activeProjects, all, get, paidIn, renewalsBy, todo, unpaidProjects, upcoming } from "@/lib/db";
 import { date, num, tr, type Text } from "@/lib/i18n";
 import { COLLECTIONS, isCollection, MESSAGE_STATUS, type Message } from "@/lib/schema";
-import { daysBetween, dhakaDay, Head, messageLink, MonthChart, ProjectList, Reach, when } from "./ui";
+import { daysBetween, dhakaDay, Head, messageLink, MonthChart, ProjectList, Reach, RenewalList, when } from "./ui";
 
 /** One person to talk to: who, why now, and how to reach them. */
 function Person({ m, why, late }: { m: Message; why: string; late?: boolean }) {
@@ -22,6 +22,7 @@ export default function Dashboard() {
   const due = todo(today);
   const next = upcoming(today, dhakaDay(7));
   const projects = activeProjects();
+  const ending = renewalsBy(dhakaDay(30));
   const count = (sql: string) => num(get<{ n: number }>(sql)!.n, "bn");
   const drafts = all<{ id: number; collection: string; data: string }>("SELECT id, collection, data FROM entries WHERE published = 0");
   const why = (m: Message) => {
@@ -36,6 +37,13 @@ export default function Dashboard() {
       {due.length === 0
         ? <p className="border-y-2 border-rule py-5 text-lg">আজ কাউকে ফোন করা বাকি নেই। নতুন মেসেজ এলে বা কারও সঙ্গে কথা বলার দিন হলে এখানে দেখাবে।</p>
         : <ul className="border-t-2 border-rule">{due.map((m) => <Person key={m.id} m={m} why={why(m)} late={!!m.follow_up && m.follow_up < today} />)}</ul>}
+
+      {ending.length > 0 && (
+        <>
+          <h2 className="mt-10 mb-3 text-2xl sm:text-2xl">৩০ দিনের মধ্যে নবায়ন</h2>
+          <RenewalList items={ending} />
+        </>
+      )}
 
       <dl className="mt-10 grid grid-cols-2 gap-x-6 border-y-2 border-rule sm:grid-cols-3">
         {[

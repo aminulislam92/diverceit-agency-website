@@ -43,6 +43,7 @@
 | `/admin/work`, `/service`, `/post`, `/faq`, `/testimonial` | তালিকা (`[collection]`) |
 | `/admin/[collection]/new`, `/admin/[collection]/[id]` | যোগ ও বদল |
 | `/admin/payments` (`?month=YYYY-MM`) | মাসের জমা, কার কাছে বাকি |
+| `/admin/renewals` (`?off=1`), `/admin/renewals/new` (`?client=`), `/admin/renewals/[id]` | নবায়ন |
 | `/admin/print/invoice/[id]`, `/admin/print/receipt/[id]` (`?lang=en`) | প্রিন্টের পাতা; মেনু ছাড়া, তাই `(panel)`-এর বাইরে, নিজেরাই `requireAdmin()` ডাকে |
 | `/admin/media` | ছবি |
 | `/admin/settings` | সাইট সেটিংস |
@@ -66,6 +67,7 @@
 | `saveSettings` | ওই | হ্যাঁ | সেটিংস |
 | `saveMessage`, `deleteMessage` | ওই | হ্যাঁ | কাস্টমার ও ফলো-আপ |
 | `saveClient`, `deleteClient`, `saveProject`, `deleteProject` | `src/app/admin/client-actions.ts` | হ্যাঁ | ক্লায়েন্ট ও প্রজেক্ট |
+| `saveRenewal`, `deleteRenewal`, `billRenewal`, `extendRenewal` | `src/app/admin/renewal-actions.ts` | হ্যাঁ | নবায়ন, তার বিল, মেয়াদ বাড়ানো |
 | `savePayment`, `voidPayment` | `src/app/admin/money-actions.ts` | হ্যাঁ | জমা লেখা ও বাতিল |
 | `startProject` | `src/app/admin/client-actions.ts` | হ্যাঁ | "কাজ পাওয়া গেছে" মেসেজ থেকে ক্লায়েন্ট ও প্রজেক্ট |
 | `uploadImage`, `deleteImage` | `src/app/admin/actions.ts` | হ্যাঁ | ছবি: JPG, PNG, WebP, GIF, AVIF; ৫ MB পর্যন্ত |
@@ -91,7 +93,6 @@
 
 | ঠিকানা | ধাপ |
 |---|---|
-| `/admin/renewals` | ৬.৪ |
 | `/admin/visitors` | ৬.৫ |
 | `/pay/[token]`, `/api/pay/…` | ৬.৬, পেমেন্ট গেটওয়ে নিলে |
 
