@@ -1,0 +1,93 @@
+# 03-routes: পাতা, অ্যাকশন ও API
+
+> Version 1.0 · ২৮ ডিসেম্বর ২০২৬
+
+নিয়ম: তথ্য পড়া হয় Server Component-এ, বদলানো হয় Server Action-এ। Route Handler শুধু ফাইল আর health-এর জন্য।
+
+## ১. ঠিকানা কীভাবে চলে (`src/proxy.ts`)
+
+- `/bn/…`, `/en/…`, `/admin/…` সরাসরি চলে।
+- বাকি সব (যেমন `/` বা `/work`) ভাষা যোগ করে পাঠানো হয়। `lang` কুকি `en` হলে ইংরেজি, নইলে বাংলা।
+- `/_next`, `/api`, `/files` আর এক্সটেনশনওয়ালা ফাইলে হাত দেয় না।
+
+## ২. পাবলিক পাতা (`src/app/[lang]`)
+
+| ঠিকানা (`/bn` বা `/en`-এর পর) | ফাইল | তথ্য আসে |
+|---|---|---|
+| `/` | `page.tsx` | settings, সব collection, `content/ledger.ts` |
+| `/work` | `work/page.tsx` | work |
+| `/work/[slug]` | `work/[slug]/page.tsx` | work |
+| `/services` (`#slug` দিয়ে একটায়) | `services/page.tsx` | service |
+| `/blog`, `/blog/[slug]` | `blog/…` | post |
+| `/about` | `about/page.tsx` | settings |
+| `/contact` (`?topic=` দিলে বিষয় বাছা থাকে) | `contact/page.tsx` | settings, service, work |
+| `/privacy` | `privacy/page.tsx` | ওই ফাইলেই লেখা |
+| অন্য কিছু | `[...rest]` → `not-found.tsx` | ৪০৪ |
+
+সব পাতা প্রতিবার নতুন করে তৈরি হয় (`force-dynamic`), তাই অ্যাডমিনে সেভ করলেই সাইটে দেখা যায়।
+
+## ৩. অ্যাডমিন পাতা (`src/app/admin`)
+
+`(panel)`-এর সব পাতা লগইন ছাড়া `/admin/login`-এ পাঠায়।
+
+| ঠিকানা | কাজ |
+|---|---|
+| `/admin/login` | লগইন |
+| `/admin/forgot` | পাসওয়ার্ড ভুলে গেলে (লগইন লাগে না; SMTP না থাকলে লগইনে পাঠায়) |
+| `/admin` | আজকের কাজ |
+| `/admin/messages` (`?status=`, `?q=`) | মেসেজের তালিকা, বাছাই ও খোঁজা |
+| `/admin/messages/new` | হাতে কাস্টমার যোগ |
+| `/admin/messages/[id]` | একজনের পাতা |
+| `/admin/work`, `/service`, `/post`, `/faq`, `/testimonial` | তালিকা (`[collection]`) |
+| `/admin/[collection]/new`, `/admin/[collection]/[id]` | যোগ ও বদল |
+| `/admin/media` | ছবি |
+| `/admin/settings` | সাইট সেটিংস |
+| `/admin/profile` | নাম, ছবি, ইমেইল, পাসওয়ার্ড, অন্য ডিভাইস থেকে লগআউট |
+| `/admin/password` | `/admin/profile`-এ পাঠায় |
+
+## ৪. Server Action
+
+| অ্যাকশন | ফাইল | লগইন লাগে | কাজ |
+|---|---|---|---|
+| `sendMessage` | `src/lib/send-message.ts` | না | যোগাযোগ ফর্ম; বট ঠেকানো, সীমা, জমা, তারপর ইমেইল |
+| `login`, `logout` | `src/app/admin/actions.ts` | না | সেশন শুরু ও শেষ |
+| `changePassword` | ওই | হ্যাঁ | বদলালে অন্য সব ডিভাইস লগআউট |
+| `saveProfile` | ওই | হ্যাঁ | নাম ও ছবি |
+| `requestEmail`, `resendEmailCode`, `confirmEmail`, `cancelEmail` | ওই | হ্যাঁ | ইমেইল বদল: পাসওয়ার্ড, নতুন ইমেইলে কোড, তারপর বদল। SMTP না থাকলে কোড ছাড়াই |
+| `requestReset`, `resetPassword` | ওই | না | পাসওয়ার্ড ভুলে গেলে; ইমেইলটা অ্যাডমিনের কি না জানায় না |
+| `sendTestEmail` | ওই | হ্যাঁ | পরীক্ষামূলক ইমেইল |
+| `logoutOthers` | ওই | হ্যাঁ | অন্য সব ডিভাইস থেকে লগআউট |
+| `saveEntry`, `deleteEntry` | ওই | হ্যাঁ | সাইটের লেখা |
+| `saveSettings` | ওই | হ্যাঁ | সেটিংস |
+| `saveMessage`, `deleteMessage` | ওই | হ্যাঁ | কাস্টমার ও ফলো-আপ |
+| `uploadImage`, `deleteImage` | ওই | হ্যাঁ | ছবি: JPG, PNG, WebP, GIF, AVIF; ৫ MB পর্যন্ত |
+
+`login`, `logout`, `requestReset` ও `resetPassword` ছাড়া `actions.ts`-এর প্রতিটা অ্যাকশন `await requireAdmin()` দিয়ে শুরু হয়। নতুন অ্যাকশনেও তাই করতে হবে: পাতা আটকানো থাকলেও অ্যাকশন বাইরে থেকে সরাসরি ডাকা যায়।
+
+## ৫. Route Handler ও অন্যান্য
+
+| ঠিকানা | কাজ |
+|---|---|
+| `GET /api/health` | Docker-এর healthcheck; `ok` দেয়, পুরনো `hits` মোছে |
+| `GET /files/[name]` | আপলোড করা ছবি, এক বছর cache |
+| `/sitemap.xml`, `/robots.txt` | সার্চ ইঞ্জিনের জন্য; `/admin` ও `/api` বাদ |
+
+## ৬. কুকি
+
+| নাম | কাজ | মেয়াদ |
+|---|---|---|
+| `lang` | ভাষা মনে রাখা, শুধু ভাষা বদলালে বসে | ১ বছর |
+| `admin_session` | অ্যাডমিনের লগইন; httpOnly, production-এ secure | ১৪ দিন |
+
+## ৭. পরিকল্পনা (এখনো তৈরি হয়নি)
+
+| ঠিকানা | ধাপ |
+|---|---|
+| `/admin/clients`, `/admin/clients/[id]` | ৬.২ |
+| `/admin/projects`, `/admin/projects/[id]` | ৬.২ |
+| `/admin/payments`, `/admin/projects/[id]/invoice` | ৬.৩ |
+| `/admin/renewals` | ৬.৪ |
+| `/admin/visitors` | ৬.৫ |
+| `/pay/[token]`, `/api/pay/…` | ৬.৬, পেমেন্ট গেটওয়ে নিলে |
+
+`/pay/…` বানালে `src/proxy.ts`-এ ছাড় দিতে হবে, নইলে সামনে ভাষা বসিয়ে দেবে।

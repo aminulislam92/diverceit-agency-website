@@ -1,0 +1,84 @@
+@import "tailwindcss";
+@import "@fontsource-variable/anek-bangla/standard.css";
+@import "@fontsource/atma/bengali-500.css";
+@import "@fontsource/atma/latin-500.css";
+
+/* The halkhata: a red cloth cover, white stitching, and paper ruled in blue with a pink margin. */
+@theme {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-ink: #1a2352;
+  --color-soft: #4a5482;
+  --color-red: #b8131f;
+  --color-deep: #8d0b15;
+  --color-rule: #c3d5ee;
+  --color-wash: #edf3fb;
+  --color-margin: #ea9aa2;
+  --font-sans: "Anek Bangla Variable", "Noto Sans Bengali", sans-serif;
+  --font-hand: "Atma", "Anek Bangla Variable", cursive;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white text-ink font-sans text-[1.0625rem] leading-relaxed; }
+  h1, h2, h3 { @apply font-bold leading-[1.2] text-balance; font-stretch: 108%; }
+  h1 { @apply text-[2.5rem] sm:text-6xl; }
+  h2 { @apply text-3xl sm:text-[2.5rem]; }
+  h3 { @apply text-xl sm:text-2xl; }
+  p { text-wrap: pretty; }
+  button, summary { cursor: pointer; }
+  /* Edge draws its own eye next to ours */
+  input::-ms-reveal { display: none; }
+  :focus-visible { outline: 3px solid var(--color-red); outline-offset: 3px; }
+  .cover :focus-visible { outline-color: #fff; }
+  ::selection { background: var(--color-red); color: #fff; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, ::before, ::after { animation: none !important; transition: none !important; }
+  }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  .btn-red, .btn-line, .btn-white, .btn-white-line { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-sm px-6 py-2.5 text-lg font-semibold leading-tight transition-colors; }
+  .btn-red { @apply bg-red text-white hover:bg-deep; }
+  .btn-line { @apply border-2 border-ink text-ink hover:bg-ink hover:text-white; }
+  .btn-white { @apply bg-white text-red hover:bg-wash; }
+  .btn-white-line { @apply border-2 border-white text-white hover:bg-white hover:text-red; }
+  .link, .prose a { @apply font-semibold text-red underline decoration-margin decoration-2 underline-offset-4 hover:decoration-red; }
+
+  /* cloth cover, with a row of stitches just inside the edge */
+  .cover { @apply relative bg-red text-white; }
+  .stitched::before {
+    content: ""; position: absolute; inset: 10px; pointer-events: none;
+    border: 2px dashed rgb(255 255 255 / .55); border-radius: 2px;
+  }
+  /* ruled paper: --line is the row height */
+  .paper {
+    --line: 3rem;
+    background-color: #fff;
+    background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), var(--color-rule) calc(var(--line) - 1px));
+    background-size: 100% var(--line);
+  }
+  .field { @apply block w-full rounded-sm border-2 border-rule bg-white px-3.5 py-2.5 text-ink placeholder:text-soft/70 focus:border-ink focus:outline-none; }
+  .field[aria-invalid="true"] { @apply border-red; }
+  .tag { @apply inline-block rounded-sm px-2 pt-0.5 text-sm font-semibold leading-6; }
+
+  .prose { @apply max-w-[44rem] text-lg; }
+  .prose > * + * { @apply mt-5; }
+  .prose h2 { @apply mt-10 text-2xl sm:text-3xl; }
+  .prose h3 { @apply mt-8; }
+  .prose ul { @apply list-disc pl-6; }
+  .prose ol { @apply list-decimal pl-6; }
+  .prose li + li { @apply mt-3; }
+  .prose li::marker { color: var(--color-red); }
+  .prose blockquote { @apply border-l-4 border-margin pl-5 text-soft; }
+  .prose img { @apply h-auto max-w-full; }
+}
+
+/* taking a payment: the pen strikes the due on paper, and the row settles on screen */
+@keyframes strike { from { transform: scaleX(0); } }
+.strike::after {
+  content: ""; position: absolute; inset: 48% -4px auto; height: 2px; background: var(--color-red);
+  transform-origin: left; animation: strike .35s ease-out;
+}
