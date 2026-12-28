@@ -127,4 +127,4 @@ key (যেমন `login:<IP>`), at (মিলিসেকেন্ড)। ২�
 
 ## ৪. ব্যাকআপ
 
-চালু অবস্থায় `site.db` সরাসরি কপি করবেন না, নতুন লেখা `-wal` ফাইলে থেকে যেতে পারে। `scripts/backup.sh` ব্যবহার করুন ([deploy.md](deploy.md), ধাপ ৫)।
+চালু অবস্থায় `site.db` সরাসরি কপি করবেন না, নতুন লেখা `-wal` ফাইলে থেকে যেতে পারে। `scripts/backup.sh` আর `scripts/restore.sh` ব্যবহার করুন ([deploy.md](deploy.md), ধাপ ৫)।

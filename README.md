@@ -36,6 +36,7 @@ npm run dev
 | `npm run build` | চালু করার মতো করে তৈরি |
 | `npm run admin -- ইমেইল` | অ্যাডমিন বানানো বা নতুন পাসওয়ার্ড |
 | `bash scripts/backup.sh` | ব্যাকআপ (শুধু VPS-এ) |
+| `bash scripts/restore.sh --check ফাইল` | ব্যাকআপ ঠিক আছে কি না দেখা (শুধু VPS-এ) |
 
 ডেটাবেসে বদল এলে (নতুন কোড আনার পর) `npm run dev` বন্ধ করে আবার চালান।
 

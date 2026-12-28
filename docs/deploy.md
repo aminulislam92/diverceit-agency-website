@@ -113,16 +113,25 @@ bash /opt/diverceit-agency-website/scripts/backup.sh
 (crontab -l 2>/dev/null; echo '45 2 * * * bash /opt/diverceit-agency-website/scripts/backup.sh >> /var/log/diverceit-backup.log 2>&1') | crontab -
 ```
 
-ব্যাকআপ থাকে `/opt/backups`-এ। মাঝে মাঝে একটা কপি সার্ভারের বাইরে নামিয়ে রাখুন।
+- **VPS-এ:** `/opt/backups`, শেষ ১৪ দিনের।
+- **VPS-এর বাইরে:** এনক্রিপ্ট করা একটা কপি যায় স্কুলের ব্যাকআপের Cloudflare R2 bucket-এ। চাবি আলাদা করে দিতে হয় না, স্কুলের `/opt/school-management/.env`-এর `BACKUP_S3_*` আর `BACKUP_PASSPHRASE` ব্যবহার হয়।
+- **`BACKUP_PASSPHRASE`-এর একটা কপি VPS-এর বাইরে রাখুন।** ওটা ছাড়া বাইরের কপি কেউ খুলতে পারবে না, আপনিও না।
+- লগ: `tail /var/log/diverceit-backup.log`
 
-ফেরত আনতে:
+**যাচাই** (মাসে একবার; সাইটে কিছু বদলায় না):
 
 ```bash
 cd /opt/diverceit-agency-website
-docker compose stop
-docker compose run --rm -T diverceit-web sh -c 'rm -f data/site.db data/site.db-*; tar -C data -xz && mv data/backup/site.db data/site.db' < /opt/backups/ফাইলের-নাম.tar.gz
-docker compose up -d
+bash scripts/restore.sh --check "$(ls -t /opt/backups/diverceit-web-*.tar.gz | head -1)"
 ```
+
+**ফেরানো** (সব তথ্য ব্যাকআপের সময়ে ফিরে যায়; আগে এখনকার অবস্থার একটা ব্যাকআপ নিজে নেয়, তারপর `RESTORE` লিখে নিশ্চিত করতে হয়):
+
+```bash
+bash scripts/restore.sh /opt/backups/ফাইলের-নাম.tar.gz
+```
+
+R2 থেকে নামানো `.tar.gz.enc` ফাইলও একইভাবে দেওয়া যায়।
 
 ## নতুন ভার্সন
 
