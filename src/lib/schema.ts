@@ -95,7 +95,7 @@ export const SETTINGS_FIELDS: Field[] = [
   { name: "facebook", label: "Facebook লিংক", type: "url" },
   { name: "linkedin", label: "LinkedIn লিংক", type: "url" },
   { name: "youtube", label: "YouTube লিংক", type: "url" },
-  { name: "notifyEmail", label: "নতুন মেসেজের খবর যে ইমেইলে যাবে", type: "text", hint: "খালি থাকলে ওপরের ইমেইলে যায়। সার্ভারে SMTP সেট করা থাকতে হবে।" },
+  { name: "notifyEmail", label: "নতুন মেসেজের খবর যে ইমেইলে যাবে", type: "text", hint: "খালি থাকলে ওপরের ইমেইলে যায়।" },
 ];
 
 type Base = { id: number; slug: string; published: boolean; updatedAt: string };

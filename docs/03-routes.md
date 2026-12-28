@@ -55,6 +55,7 @@
 | `saveProfile` | ওই | হ্যাঁ | নাম ও ছবি |
 | `requestEmail`, `resendEmailCode`, `confirmEmail`, `cancelEmail` | ওই | হ্যাঁ | ইমেইল বদল: পাসওয়ার্ড, নতুন ইমেইলে কোড, তারপর বদল। SMTP না থাকলে কোড ছাড়াই |
 | `requestReset`, `resetPassword` | ওই | না | পাসওয়ার্ড ভুলে গেলে; ইমেইলটা অ্যাডমিনের কি না জানায় না |
+| `saveSmtp`, `deleteSmtp` | ওই | হ্যাঁ | মেইল সার্ভার; সেভের আগে লগইন করে দেখে, সেভ করতে অ্যাডমিনের পাসওয়ার্ড লাগে |
 | `sendTestEmail` | ওই | হ্যাঁ | পরীক্ষামূলক ইমেইল |
 | `logoutOthers` | ওই | হ্যাঁ | অন্য সব ডিভাইস থেকে লগআউট |
 | `saveEntry`, `deleteEntry` | ওই | হ্যাঁ | সাইটের লেখা |

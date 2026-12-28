@@ -38,6 +38,7 @@ Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS 4, SQLite thr
 - Public text exists in both languages, `{ bn, en }`, shown with `tr()`. The admin panel is Bangla only.
 - What a visitor wrote in a message is never edited. A message is saved before any email is tried.
 - Emails go through `sendMail()` / `tryMail()` in `src/lib/mail.ts`; check `mailReady()` first. In `npm run dev` without SMTP they are printed in the terminal.
+- Secrets typed in the panel are stored with `seal()` from `src/lib/secret-box.ts` and never sent back to the browser. `data/secret.key` must stay out of backups.
 - Emailed codes go through `src/lib/codes.ts`. `requestReset` must answer the same whether or not the email belongs to an admin.
 - Every password box is `PasswordInput` (eye button), never a bare `<input type="password">`.
 - Admin forms use `AdminForm` (keeps what was typed after an error). Deleting uses `Delete` (two presses).

@@ -22,6 +22,10 @@ const MIGRATIONS = [
      email TEXT NOT NULL, hash TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
      PRIMARY KEY (user_id, purpose)
    );`,
+  `CREATE TABLE smtp (
+     id INTEGER PRIMARY KEY CHECK (id = 1), host TEXT NOT NULL, port INTEGER NOT NULL,
+     user TEXT NOT NULL, password TEXT NOT NULL
+   );`,
 ];
 
 function migrate(db: DatabaseSync) {

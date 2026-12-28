@@ -38,7 +38,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
           </>
         ) : (
           <>
-            <p className="mb-5">{mailReady() ? "নতুন ইমেইলে একটা কোড যাবে। কোডটা দিলে তবেই বদলাবে।" : "সার্ভারে ইমেইল পাঠানোর ব্যবস্থা (SMTP) নেই, তাই কোড ছাড়াই সঙ্গে সঙ্গে বদলাবে। বানানটা ভালো করে দেখে নিন।"}</p>
+            <p className="mb-5">{mailReady() ? "নতুন ইমেইলে একটা কোড যাবে। কোডটা দিলে তবেই বদলাবে।" : "সাইট সেটিংসে ইমেইল পাঠানোর ব্যবস্থা (SMTP) এখনো দেওয়া হয়নি, তাই কোড ছাড়াই সঙ্গে সঙ্গে বদলাবে। বানানটা ভালো করে দেখে নিন।"}</p>
             <AdminForm key="request" action={requestEmail} submit={mailReady() ? "কোড পাঠান" : "ইমেইল বদলান"} className="space-y-5">
               <div><label htmlFor="email" className="mb-1.5 block font-semibold">নতুন ইমেইল</label><input id="email" name="email" type="email" autoComplete="off" maxLength={150} required className="field" /></div>
               <PasswordInput name="current" label="এখনকার পাসওয়ার্ড" autoComplete="current-password" />

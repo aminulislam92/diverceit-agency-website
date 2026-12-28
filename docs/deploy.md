@@ -4,7 +4,7 @@
 
 সাইটটা স্কুল ম্যানেজমেন্টের VPS-এই চলে, আলাদা একটা Docker কনটেইনারে (মেমরি লাগে ~৫০ MB)। SSL আর ডোমেইন সামলায় স্কুলের Caddy, যেটা আগে থেকেই চালু।
 
-> এখন `diverceit.com` খুললে `edu.diverceit.com`-এ চলে যায়। ধাপ ৪-এ সেই নিয়মটাই বদলাতে হবে।
+> ২৮ ডিসেম্বর ২০২৬ থেকে সাইট চালু। নিচের ধাপগুলো নতুন সার্ভারে আবার বসাতে হলে লাগবে।
 
 ```text
 ভিজিটর → Caddy (school-management, পোর্ট 80/443)
@@ -34,11 +34,22 @@ git push -u origin main
 
 ```bash
 cd /opt
-git clone <repo-র ঠিকানা> diverceit-agency-website
+git clone https://github.com/aminulislam92/diverceit-agency-website.git
 cd diverceit-agency-website
 cp .env.example .env
 docker network ls          # স্কুলের নেটওয়ার্ক, সাধারণত school-management_default
 nano .env                  # নাম আলাদা হলে SCHOOL_NETWORK বদলান; ইমেইল চাইলে SMTP_* দিন
+```
+
+**repo private করলে** সার্ভারের আলাদা চাবি লাগবে (স্কুলের deploy key শুধু স্কুলের repo-তে চলে):
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/github_agency -N "" -C "vps-agency"
+printf 'Host github-agency\n  HostName github.com\n  User git\n  IdentityFile ~/.ssh/github_agency\n  IdentitiesOnly yes\n' >> ~/.ssh/config
+cat ~/.ssh/github_agency.pub   # GitHub → এই repo → Settings → Deploy keys → Add (write access ছাড়া)
+cd /opt/diverceit-agency-website
+git remote set-url origin github-agency:aminulislam92/diverceit-agency-website.git
+git pull
 ```
 
 ### `.env`-এর ঘর
@@ -125,18 +136,11 @@ cd /opt/diverceit-agency-website && git pull && docker compose up -d --build
 
 ## নতুন মেসেজের ইমেইল
 
-`.env`-এ cPanel-এর ইমেইলের তথ্য দিন (cPanel → Email Accounts → Connect Devices), তারপর `docker compose up -d`:
-
-```
-SMTP_HOST="cPanel-এ দেখানো Outgoing Server"
-SMTP_PORT="465"
-SMTP_USER="info@diverceit.com"
-SMTP_PASSWORD="ওই ইমেইলের পাসওয়ার্ড"
-```
-
-তারপর `/admin/settings`-এর নিচে "পরীক্ষামূলক ইমেইল পাঠান" চেপে দেখুন। সমস্যা হলে কারণটা ওখানেই লেখা আসে।
+`/admin/settings`-এর "ইমেইল পাঠানো (SMTP)" অংশে বসান। তথ্য পাবেন cPanel → Email Accounts → Connect Devices-এ: Outgoing Server, পোর্ট ৪৬৫, পুরো ইমেইল আর তার পাসওয়ার্ড। সেভ করার সময় সাইট নিজেই লগইন করে দেখে, না হলে কারণটা লেখা আসে। তারপর নিচের "পরীক্ষামূলক ইমেইল পাঠান" চাপুন।
 
 এই একই SMTP দিয়ে লগইন ইমেইল বদলের কোড আর "পাসওয়ার্ড ভুলে গেছেন?" চলে। SMTP না থাকলে লগইন পাতায় ওই লিংক দেখায় না, তখন ধাপ ৩-এর `admin.mjs` কমান্ডই ভরসা।
+
+চাইলে `.env`-এর `SMTP_*` ঘরেও দেওয়া যায়; ড্যাশবোর্ডে কিছু বসালে সেটাই চলে। `.env`-এ পাসওয়ার্ড একক উদ্ধৃতিতে (`'…'`) রাখুন, নইলে `$` থাকলে Docker বদলে দেয়।
 
 না দিলেও মেসেজ হারায় না, `/admin/messages`-এ জমা হয়।
 

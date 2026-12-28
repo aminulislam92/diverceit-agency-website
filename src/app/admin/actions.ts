@@ -8,9 +8,10 @@ import { after } from "next/server";
 import { checkPassword, clientIp, endOtherSessions, endSession, hashPassword, NO_USER, requireAdmin, startSession, type User } from "@/lib/auth";
 import { CODE_MINUTES, dropCodes, makeCode, pendingCode, redeemCode } from "@/lib/codes";
 import { allow, byId, get, run, settings, UPLOAD_DIR } from "@/lib/db";
-import { mailProblem, mailReady, sendMail, tryMail } from "@/lib/mail";
+import { mailProblem, mailReady, savedSmtp, sendMail, tryMail, trySmtp } from "@/lib/mail";
 import { cleanPhone, isEmail, latin } from "@/lib/phone";
 import { collection, isCollection, MESSAGE_STATUS, SETTINGS_FIELDS, SOURCES, type Field, type Message } from "@/lib/schema";
+import { seal } from "@/lib/secret-box";
 import { saveImage } from "@/lib/uploads";
 
 export type FormState = { error?: string; ok?: string };
@@ -168,9 +169,45 @@ export async function resetPassword(_: FormState, form: FormData): Promise<FormS
   redirect("/admin");
 }
 
+/** Saves the mail server, but only once it has let us in. */
+export async function saveSmtp(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireAdmin();
+  const text = (k: string) => String(form.get(k) ?? "").trim();
+  const host = text("smtp_host").toLowerCase().slice(0, 200);
+  if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(host)) return { error: "সার্ভারের নাম ঠিক নেই। যেমন: mail.example.com, সামনে https:// ছাড়া।" };
+  const port = Number(text("smtp_port"));
+  if (port !== 465 && port !== 587) return { error: "পোর্ট বাছুন।" };
+  const email = text("smtp_user").slice(0, 200);
+  if (!isEmail(email)) return { error: "ইমেইলটা ঠিক নেই। যেমন: info@example.com" };
+  // Whoever controls the mail server can read the codes that reset a password, so this asks for it too.
+  if (!allow(`password:${user.id}`, 10, 15)) return { error: TOO_MANY };
+  if (!checkPassword(String(form.get("current") ?? ""), user.password)) return { error: "আপনার অ্যাডমিন পাসওয়ার্ডটা মিলছে না।" };
+
+  // Left empty, the old password stays, but only for the same account on the same server.
+  const saved = savedSmtp();
+  const same = saved && saved.host === host && saved.user === email ? saved.pass : undefined;
+  const pass = String(form.get("smtp_password") ?? "") || same;
+  if (!pass) return { error: "ইমেইলের পাসওয়ার্ড দিন।" };
+  try {
+    await trySmtp({ host, port, user: email, pass });
+  } catch (e) {
+    console.error("SMTP check failed:", e);
+    return { error: `সেভ হয়নি। ${mailProblem(e)}` };
+  }
+  run("INSERT OR REPLACE INTO smtp (id, host, port, user, password) VALUES (1, ?, ?, ?, ?)", host, port, email, seal(pass));
+  revalidatePath("/admin", "layout");
+  return { ok: "মেইল সার্ভারে লগইন হয়েছে, সেভ করা হলো। এবার নিচে একটা পরীক্ষামূলক ইমেইল পাঠান।" };
+}
+
+export async function deleteSmtp() {
+  await requireAdmin();
+  run("DELETE FROM smtp");
+  redirect("/admin/settings");
+}
+
 export async function sendTestEmail(): Promise<FormState> {
   const user = await requireAdmin();
-  if (!mailReady()) return { error: "SMTP সেট করা নেই। docs/deploy.md-এর শেষের দিকে নিয়মটা আছে।" };
+  if (!mailReady()) return { error: "আগে ওপরে মেইল সার্ভারের তথ্য দিয়ে সেভ করুন।" };
   if (!allow(`test-email:${user.id}`, 10, 15)) return { error: TOO_MANY };
   const s = settings();
   const to = s.notifyEmail || s.email;
@@ -254,6 +291,7 @@ export async function saveSettings(_: FormState, form: FormData): Promise<FormSt
   if ("error" in read) return read;
   for (const k of ["phone", "whatsapp"]) if (!/^01\d{9}$/.test(String(read.data[k]))) return { error: "ফোন ও WhatsApp নম্বর ১১ সংখ্যার, ইংরেজিতে, 01 দিয়ে শুরু হবে।" };
   run("UPDATE settings SET data = ? WHERE id = 1", JSON.stringify(read.data));
+  revalidatePath("/admin/settings");
   return { ok: "সেভ হয়েছে। সাইটে এখনই দেখা যাচ্ছে।" };
 }
 
