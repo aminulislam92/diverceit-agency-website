@@ -33,7 +33,7 @@ export default async function WorkPage({ params }: Props) {
             <h1 className="mt-3 text-4xl sm:text-5xl">{title}</h1>
             <p className="mt-4 max-w-2xl text-xl">{tr(w.summary, lang)}</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              {w.demoUrl && <a className="btn-red" href={w.demoUrl} target="_blank" rel="noopener">{(w.kind === "software" ? UI.openDemo : UI.openSite)[lang]}</a>}
+              {w.demoUrl && <a className="btn-red" data-demo={w.slug} href={w.demoUrl} target="_blank" rel="noopener">{(w.kind === "software" ? UI.openDemo : UI.openSite)[lang]}</a>}
               <a className={w.demoUrl ? "btn-line" : "btn-red"} href={waLink(s.whatsapp, `${UI.waHello[lang]} (${title})`)} target="_blank" rel="noopener">{UI.whatsapp[lang]}</a>
             </div>
           </div>

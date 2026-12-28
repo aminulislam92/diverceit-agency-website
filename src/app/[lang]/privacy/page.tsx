@@ -19,6 +19,10 @@ const TEXT = {
 
 আপনার সঙ্গে যোগাযোগ করতে আর কাজের কথা মনে রাখতে। এই তথ্য আমরা বিক্রি করি না, বিজ্ঞাপনেও ব্যবহার করি না।
 
+## কতবার দেখা হলো, তার হিসাব
+
+কোন পাতা দিনে কতবার খোলা হয়েছে, ভিজিটররা মোটামুটি কোথা থেকে এসেছেন (যেমন Google বা Facebook) আর ডেমো, WhatsApp, ফোন বা ইমেইলের লিংকে কতবার চাপ পড়েছে, শুধু সেই মোট সংখ্যা রাখি। এর সঙ্গে আপনার নাম, IP ঠিকানা বা অন্য কোনো পরিচয় রাখা হয় না, আর বাইরের কোনো কোম্পানিকেও দেওয়া হয় না।
+
 ## কুকি
 
 ভাষা বদলালে সেটা মনে রাখার জন্য একটা কুকি রাখা হয়। বিজ্ঞাপন বা আপনার চলাফেরা অনুসরণের কোনো কুকি নেই।
@@ -35,6 +39,10 @@ When you send the contact form we keep your name, phone number, email (if you gi
 ## Why
 
 To get back to you and to remember what you asked for. We don't sell this information or use it for advertising.
+
+## Counting views
+
+We keep daily totals only: how often each page was opened, roughly where visitors came from (Google or Facebook, for example), and how often demo, WhatsApp, phone or email links were pressed. No name, IP address or other identity is kept with these numbers, and no outside company receives them.
 
 ## Cookies
 

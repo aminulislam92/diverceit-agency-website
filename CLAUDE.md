@@ -46,6 +46,7 @@ Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS 4, SQLite thr
 - Uploaded files are checked by their first bytes (`src/lib/uploads.ts`). No SVG uploads.
 - Never commit `data/` or `.env`: customer names, phone numbers and secrets.
 - Honest content: "ডেমো চালু" only when a demo really opens. No invented clients, reviews or numbers.
+- Visitor numbers are daily totals only (`src/lib/visits.ts`). Never add a cookie, address or anything that points to a person. A demo link needs `data-demo={slug}` to be counted.
 - New data collected from visitors means updating the privacy page.
 
 ## Design

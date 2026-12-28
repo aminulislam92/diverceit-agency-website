@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { paidIn, type PaymentRow, type ProjectRow, type RenewalRow } from "@/lib/db";
+import { dhakaDay } from "@/lib/day";
 import { date, num, phone } from "@/lib/i18n";
 import { ACTIVE_STATUS, PAY_METHODS, PROJECT_STATUS, RENEWAL_KINDS, type Message } from "@/lib/schema";
 import { waTo } from "@/lib/site";
@@ -21,9 +22,7 @@ export function Done({ saved, deleted }: Flags) {
 export const when = (utc: string) =>
   new Date(`${utc.replace(" ", "T")}Z`).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
-/** The date in Dhaka, `plus` days from today, as YYYY-MM-DD. */
-export const dhakaDay = (plus = 0) =>
-  new Date(Date.now() + plus * 86400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+export { dhakaDay };
 
 /** Phone, WhatsApp and email links for someone who got in touch. */
 export function Reach({ m }: { m: { name: string; phone: string; email: string } }) {

@@ -57,6 +57,10 @@ const MIGRATIONS = [
    ALTER TABLE projects ADD COLUMN renewal_id INTEGER REFERENCES renewals(id) ON DELETE SET NULL;
    ALTER TABLE projects ADD COLUMN renewal_due TEXT NOT NULL DEFAULT '';
    CREATE UNIQUE INDEX projects_renewal ON projects (renewal_id, renewal_due) WHERE renewal_id IS NOT NULL;`,
+  `CREATE TABLE counts (
+     day TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1,
+     PRIMARY KEY (day, kind, name)
+   ) WITHOUT ROWID;`,
 ];
 
 function migrate(db: DatabaseSync) {

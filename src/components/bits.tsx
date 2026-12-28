@@ -34,7 +34,7 @@ export function LiveWork({ w, lang, full }: { w: Work; lang: Lang; full?: boolea
         </ul>
       )}
       <p className={`${full ? "mt-5" : "mt-3"} flex flex-wrap gap-x-6 gap-y-2`}>
-        {w.demoUrl && <a className="link" href={w.demoUrl} target="_blank" rel="noopener">{(w.kind === "software" ? UI.openDemo : UI.openSite)[lang]}</a>}
+        {w.demoUrl && <a className="link" data-demo={w.slug} href={w.demoUrl} target="_blank" rel="noopener">{(w.kind === "software" ? UI.openDemo : UI.openSite)[lang]}</a>}
         <Link className="link" href={`/${lang}/work/${w.slug}`} aria-label={`${UI.details[lang]}: ${tr(w.title, lang)}`}>{UI.details[lang]}</Link>
       </p>
     </article>

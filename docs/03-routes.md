@@ -44,6 +44,7 @@
 | `/admin/[collection]/new`, `/admin/[collection]/[id]` | যোগ ও বদল |
 | `/admin/payments` (`?month=YYYY-MM`) | মাসের জমা, কার কাছে বাকি |
 | `/admin/renewals` (`?off=1`), `/admin/renewals/new` (`?client=`), `/admin/renewals/[id]` | নবায়ন |
+| `/admin/visitors` (`?days=7`, `30`, `90`) | ভিজিটরের সংখ্যা |
 | `/admin/print/invoice/[id]`, `/admin/print/receipt/[id]` (`?lang=en`) | প্রিন্টের পাতা; মেনু ছাড়া, তাই `(panel)`-এর বাইরে, নিজেরাই `requireAdmin()` ডাকে |
 | `/admin/media` | ছবি |
 | `/admin/settings` | সাইট সেটিংস |
@@ -79,6 +80,7 @@
 | ঠিকানা | কাজ |
 |---|---|
 | `GET /api/health` | Docker-এর healthcheck; `ok` দেয়, পুরনো `hits` মোছে |
+| `POST /api/count` | পাবলিক পাতা থেকে গণনা (`src/components/counter.tsx`); বট, অচেনা ঠিকানা, অন্য সাইট ও লগইন করা অ্যাডমিন বাদ; সবসময় ২০৪ |
 | `GET /files/[name]` | আপলোড করা ছবি, এক বছর cache |
 | `/sitemap.xml`, `/robots.txt` | সার্চ ইঞ্জিনের জন্য; `/admin` ও `/api` বাদ |
 
@@ -93,7 +95,6 @@
 
 | ঠিকানা | ধাপ |
 |---|---|
-| `/admin/visitors` | ৬.৫ |
 | `/pay/[token]`, `/api/pay/…` | ৬.৬, পেমেন্ট গেটওয়ে নিলে |
 
 `/pay/…` বানালে `src/proxy.ts`-এ ছাড় দিতে হবে, নইলে সামনে ভাষা বসিয়ে দেবে।

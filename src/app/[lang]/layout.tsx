@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { Counter } from "@/components/counter";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { UI } from "@/content/ui";
@@ -33,6 +34,7 @@ export default async function Layout({ children, params }: { children: ReactNode
         <Header lang={lang} />
         <main id="main" className="flex-1">{children}</main>
         <Footer lang={lang} s={s} work={list("work")} />
+        <Counter />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(org).replace(/</g, "\\u003c") }} />
       </body>
     </html>

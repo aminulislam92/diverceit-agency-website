@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { activeProjects, all, get, paidIn, renewalsBy, todo, unpaidProjects, upcoming } from "@/lib/db";
 import { date, num, tr, type Text } from "@/lib/i18n";
+import { total } from "@/lib/visits";
 import { COLLECTIONS, isCollection, MESSAGE_STATUS, type Message } from "@/lib/schema";
 import { daysBetween, dhakaDay, Head, messageLink, MonthChart, ProjectList, Reach, RenewalList, when } from "./ui";
 
@@ -48,7 +49,7 @@ export default function Dashboard() {
       <dl className="mt-10 grid grid-cols-2 gap-x-6 border-y-2 border-rule sm:grid-cols-3">
         {[
           ["গত ৩০ দিনে মেসেজ", count("SELECT count(*) n FROM messages WHERE created_at > datetime('now', '-30 days')")],
-          ["কথা চলছে", count("SELECT count(*) n FROM messages WHERE status IN ('contacted', 'quoted')")],
+          ["গত ৩০ দিনে ভিজিট", num(total("visit", dhakaDay(-29), today), "bn")],
           ["দাম পাঠানো আছে", `৳${count("SELECT coalesce(sum(amount), 0) n FROM messages WHERE status = 'quoted'")}`],
           ["চলতি প্রজেক্ট", num(projects.length, "bn")],
           ["এ মাসের জমা", `৳${num(paidIn(today.slice(0, 7)), "bn")}`],
