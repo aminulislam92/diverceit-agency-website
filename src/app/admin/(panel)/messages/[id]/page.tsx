@@ -4,6 +4,7 @@ import { get, list } from "@/lib/db";
 import { tr } from "@/lib/i18n";
 import { MESSAGE_STATUS, SOURCES, type Message } from "@/lib/schema";
 import { deleteMessage, saveMessage } from "../../../actions";
+import { startProject } from "../../../client-actions";
 import { AdminForm, Delete } from "../../../forms";
 import { dhakaDay, Done, Head, Reach, when, type Flags } from "../../ui";
 import { FollowUp } from "./follow-up";
@@ -13,6 +14,7 @@ export default async function MessagePage({ params, searchParams }: { params: Pr
   const { saved } = await searchParams;
   const m = /^\d{1,15}$/.test(id) ? get<Message>("SELECT * FROM messages WHERE id = ?", Number(id)) : undefined;
   if (!m && id !== "new") notFound();
+  const project = m && get<{ id: number; title: string }>("SELECT id, title FROM projects WHERE message_id = ?", m.id);
   const topics = [...list("service"), ...list("work").filter((w) => w.kind === "software")].map((x) => tr(x.title, "bn"));
   const options = (o: Record<string, string>) => Object.entries(o).map(([k, l]) => <option key={k} value={k}>{l}</option>);
   const label = "mb-1.5 block font-semibold";
@@ -34,6 +36,13 @@ export default async function MessagePage({ params, searchParams }: { params: Pr
               <p className="mt-1 max-w-3xl text-lg break-words whitespace-pre-line">{m.body}</p>
             </>
           )}
+        </div>
+      )}
+      {m && project && <p className="mb-8">এই মেসেজের প্রজেক্ট: <Link className="link" href={`/admin/projects/${project.id}`}>{project.title}</Link></p>}
+      {m?.status === "won" && !project && (
+        <div className="mb-8 border-2 border-ink p-5">
+          <p className="mb-4">কাজটা পেয়েছেন। নাম, ফোন, দাম আর নোট এখান থেকেই চলে যাবে; পরে বদলানো যায়।</p>
+          <AdminForm action={startProject.bind(null, m.id)} submit="ক্লায়েন্ট ও প্রজেক্ট বানান">{null}</AdminForm>
         </div>
       )}
       <AdminForm key={id} action={saveMessage.bind(null, m?.id ?? null)} submit="সেভ করুন">

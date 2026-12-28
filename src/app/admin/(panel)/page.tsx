@@ -1,10 +1,8 @@
 import Link from "next/link";
-import { all, get, todo, upcoming } from "@/lib/db";
+import { activeProjects, all, get, todo, upcoming } from "@/lib/db";
 import { date, num, tr, type Text } from "@/lib/i18n";
 import { COLLECTIONS, isCollection, MESSAGE_STATUS, type Message } from "@/lib/schema";
-import { dhakaDay, Head, messageLink, Reach, when } from "./ui";
-
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400_000);
+import { daysBetween, dhakaDay, Head, messageLink, ProjectList, Reach, when } from "./ui";
 
 /** One person to talk to: who, why now, and how to reach them. */
 function Person({ m, why, late }: { m: Message; why: string; late?: boolean }) {
@@ -23,6 +21,7 @@ export default function Dashboard() {
   const today = dhakaDay();
   const due = todo(today);
   const next = upcoming(today, dhakaDay(7));
+  const projects = activeProjects();
   const count = (sql: string) => num(get<{ n: number }>(sql)!.n, "bn");
   const drafts = all<{ id: number; collection: string; data: string }>("SELECT id, collection, data FROM entries WHERE published = 0");
   const why = (m: Message) => {
@@ -43,9 +42,16 @@ export default function Dashboard() {
           ["গত ৩০ দিনে মেসেজ", count("SELECT count(*) n FROM messages WHERE created_at > datetime('now', '-30 days')")],
           ["কথা চলছে", count("SELECT count(*) n FROM messages WHERE status IN ('contacted', 'quoted')")],
           ["দাম পাঠানো আছে", `৳${count("SELECT coalesce(sum(amount), 0) n FROM messages WHERE status = 'quoted'")}`],
-          ["কাজ পাওয়া গেছে", count("SELECT count(*) n FROM messages WHERE status = 'won'")],
+          ["চলতি প্রজেক্ট", num(projects.length, "bn")],
         ].map(([k, v]) => <div key={k} className="py-5"><dt className="text-soft">{k}</dt><dd className="text-3xl font-bold">{v}</dd></div>)}
       </dl>
+
+      {projects.length > 0 && (
+        <>
+          <h2 className="mt-10 mb-3 text-2xl sm:text-2xl">চলতি প্রজেক্ট</h2>
+          <ProjectList items={projects} />
+        </>
+      )}
 
       {next.length > 0 && (
         <>

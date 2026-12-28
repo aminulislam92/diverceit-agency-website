@@ -32,8 +32,10 @@ export default function SettingsPage() {
       </section>
       <section className="mt-12 max-w-xl border-t-2 border-rule pt-8">
         <h2 className="mb-2 text-2xl sm:text-2xl">ইমেইল যাচ্ছে তো?</h2>
-        <p className="mb-5"><strong className="break-all">{s.notifyEmail || s.email}</strong> ঠিকানায় একটা পরীক্ষামূলক ইমেইল যাবে। নতুন মেসেজের খবরও এখানেই যায়; ঠিকানা বদলাতে ওপরের ঘরে লিখে আগে সেভ করুন।</p>
-        <AdminForm action={sendTestEmail} submit="পরীক্ষামূলক ইমেইল পাঠান">{null}</AdminForm>
+        <p className="mb-5">যেকোনো ঠিকানায় একটা পরীক্ষামূলক ইমেইল পাঠিয়ে দেখুন। এতে সেটিংসের কিছু বদলায় না।</p>
+        <AdminForm action={sendTestEmail} submit="পরীক্ষামূলক ইমেইল পাঠান" className="space-y-5">
+          <div><label htmlFor="to" className={label}>কোন ঠিকানায় যাবে</label><input id="to" name="to" type="email" defaultValue={s.notifyEmail || s.email} autoComplete="email" maxLength={150} required className="field" /></div>
+        </AdminForm>
       </section>
     </>
   );

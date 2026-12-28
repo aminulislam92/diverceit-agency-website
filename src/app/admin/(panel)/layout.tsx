@@ -19,6 +19,8 @@ export default async function Panel({ children }: { children: ReactNode }) {
         <nav aria-label="অ্যাডমিন মেনু" className="mt-5 flex flex-wrap gap-1 lg:mt-8 lg:flex-col">
           <NavLink href="/admin" exact>আজকের কাজ{due > 0 && <span className="tag ml-2 bg-red text-white">{num(due, "bn")}</span>}</NavLink>
           <NavLink href="/admin/messages">মেসেজ</NavLink>
+          <NavLink href="/admin/projects">প্রজেক্ট</NavLink>
+          <NavLink href="/admin/clients">ক্লায়েন্ট</NavLink>
           {Object.entries(COLLECTIONS).map(([k, c]) => <NavLink key={k} href={`/admin/${k}`}>{c.label}</NavLink>)}
           <NavLink href="/admin/media">ছবি</NavLink>
           <NavLink href="/admin/settings">সাইট সেটিংস</NavLink>

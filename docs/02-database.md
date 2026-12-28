@@ -66,6 +66,21 @@ user_id → users, purpose (`email` = ইমেইল বদল, `reset` = প�
 ### `smtp`: ইমেইল পাঠানোর সার্ভার
 একটাই সারি (`id = 1`): host, port, user, password (AES-256-GCM দিয়ে এনক্রিপ্ট করা)। চাবি থাকে `data/secret.key`-এ, ব্যাকআপে যায় না। তাই নতুন সার্ভারে ব্যাকআপ ফেরালে SMTP-র পাসওয়ার্ড ড্যাশবোর্ডে আবার দিতে হবে।
 
+### `clients`: ক্লায়েন্ট
+id, name, organisation, phone, email, address, note, created_at (UTC)। একই ফোনে দুজন ক্লায়েন্ট সেভ করা যায় না।
+
+### `projects`: ক্লায়েন্টের কাজ
+| কলাম | কী |
+|---|---|
+| client_id → clients | প্রজেক্ট থাকলে ক্লায়েন্ট মোছা যায় না |
+| message_id → messages | যে মেসেজ থেকে শুরু; এক মেসেজে একটাই প্রজেক্ট, মেসেজ মুছলে খালি হয় |
+| title, note | |
+| price | মোট দাম, পুরো টাকায়; ০ = ঠিক হয়নি |
+| status | `waiting`, `running`, `review` (এই তিনটা "চলতি"), `live`, `stopped` |
+| start_on, due_on | ঢাকার `YYYY-MM-DD`, বা খালি |
+
+সাইটে দেখানো কাজ আলাদা: সেটা `entries`-এর `work`।
+
 ### `hits`: বারবার চেষ্টা ঠেকানো
 key (যেমন `login:<IP>`), at (মিলিসেকেন্ড)। ২৪ ঘণ্টার পুরনোগুলো মুছে যায়।
 
@@ -94,17 +109,16 @@ key (যেমন `login:<IP>`), at (মিলিসেকেন্ড)। ২�
 | ২ | `users`-এ name, photo |
 | ৩ | নতুন টেবিল `codes` |
 | ৪ | নতুন টেবিল `smtp` |
+| ৫ | নতুন টেবিল `clients`, `projects` |
 
 শুধু অ্যাডমিন ফর্মের ঘর বাড়াতে migration লাগে না: `src/lib/schema.ts`-এ এক লাইন যোগ করুন।
 
 ## ৩. পরিকল্পনা (এখনো তৈরি হয়নি)
 
-ধাপ ৬.২ থেকে ৬.৫-এর খসড়া। বানানোর সময় বদলাতে পারে।
+ধাপ ৬.৩ থেকে ৬.৫-এর খসড়া। বানানোর সময় বদলাতে পারে।
 
 | টেবিল | কলাম |
 |---|---|
-| clients | id, name, organisation, phone, email, address, note, message_id → messages, created_at |
-| projects | id, client_id → clients, title, price, status (`waiting`/`running`/`review`/`live`), start_on, due_on, note |
 | payments | id, project_id → projects, amount, method (`cash`/`bkash`/`bank`/…), reference, paid_on, note |
 | renewals | id, client_id → clients, kind (`domain`/`hosting`/`yearly`), title, amount, due_on |
 | views | day, path, count (IP বা কুকি ছাড়া) |

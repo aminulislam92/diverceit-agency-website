@@ -34,6 +34,7 @@ Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS 4, SQLite thr
 - Change tables only by adding to the end of `MIGRATIONS`; never edit a released one. Try it on a copy of an old database.
 - Money is a whole number of taka (INTEGER), never a float.
 - Times are stored in UTC; days the admin picks (`follow_up`) are Dhaka dates. Use `dhakaDay()` and `when()`.
+- Form values go through `src/lib/parse.ts`: `text()`, `money()`, `isDay()`.
 - Phone numbers go through `cleanPhone()`; Bangla digits must work wherever a number is typed.
 - Public text exists in both languages, `{ bn, en }`, shown with `tr()`. The admin panel is Bangla only.
 - What a visitor wrote in a message is never edited. A message is saved before any email is tried.

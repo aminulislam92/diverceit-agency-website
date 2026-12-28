@@ -38,6 +38,8 @@
 | `/admin/messages` (`?status=`, `?q=`) | মেসেজের তালিকা, বাছাই ও খোঁজা |
 | `/admin/messages/new` | হাতে কাস্টমার যোগ |
 | `/admin/messages/[id]` | একজনের পাতা |
+| `/admin/projects` (`?status=`), `/admin/projects/new` (`?client=`), `/admin/projects/[id]` | প্রজেক্ট |
+| `/admin/clients` (`?q=`), `/admin/clients/new`, `/admin/clients/[id]` | ক্লায়েন্ট |
 | `/admin/work`, `/service`, `/post`, `/faq`, `/testimonial` | তালিকা (`[collection]`) |
 | `/admin/[collection]/new`, `/admin/[collection]/[id]` | যোগ ও বদল |
 | `/admin/media` | ছবি |
@@ -56,12 +58,14 @@
 | `requestEmail`, `resendEmailCode`, `confirmEmail`, `cancelEmail` | ওই | হ্যাঁ | ইমেইল বদল: পাসওয়ার্ড, নতুন ইমেইলে কোড, তারপর বদল। SMTP না থাকলে কোড ছাড়াই |
 | `requestReset`, `resetPassword` | ওই | না | পাসওয়ার্ড ভুলে গেলে; ইমেইলটা অ্যাডমিনের কি না জানায় না |
 | `saveSmtp`, `deleteSmtp` | ওই | হ্যাঁ | মেইল সার্ভার; সেভের আগে লগইন করে দেখে, সেভ করতে অ্যাডমিনের পাসওয়ার্ড লাগে |
-| `sendTestEmail` | ওই | হ্যাঁ | পরীক্ষামূলক ইমেইল |
+| `sendTestEmail` | ওই | হ্যাঁ | পরীক্ষামূলক ইমেইল, যেকোনো ঠিকানায় (১৫ মিনিটে ১০ বার) |
 | `logoutOthers` | ওই | হ্যাঁ | অন্য সব ডিভাইস থেকে লগআউট |
 | `saveEntry`, `deleteEntry` | ওই | হ্যাঁ | সাইটের লেখা |
 | `saveSettings` | ওই | হ্যাঁ | সেটিংস |
 | `saveMessage`, `deleteMessage` | ওই | হ্যাঁ | কাস্টমার ও ফলো-আপ |
-| `uploadImage`, `deleteImage` | ওই | হ্যাঁ | ছবি: JPG, PNG, WebP, GIF, AVIF; ৫ MB পর্যন্ত |
+| `saveClient`, `deleteClient`, `saveProject`, `deleteProject` | `src/app/admin/client-actions.ts` | হ্যাঁ | ক্লায়েন্ট ও প্রজেক্ট |
+| `startProject` | ওই | হ্যাঁ | "কাজ পাওয়া গেছে" মেসেজ থেকে ক্লায়েন্ট ও প্রজেক্ট |
+| `uploadImage`, `deleteImage` | `src/app/admin/actions.ts` | হ্যাঁ | ছবি: JPG, PNG, WebP, GIF, AVIF; ৫ MB পর্যন্ত |
 
 `login`, `logout`, `requestReset` ও `resetPassword` ছাড়া `actions.ts`-এর প্রতিটা অ্যাকশন `await requireAdmin()` দিয়ে শুরু হয়। নতুন অ্যাকশনেও তাই করতে হবে: পাতা আটকানো থাকলেও অ্যাকশন বাইরে থেকে সরাসরি ডাকা যায়।
 
@@ -84,8 +88,6 @@
 
 | ঠিকানা | ধাপ |
 |---|---|
-| `/admin/clients`, `/admin/clients/[id]` | ৬.২ |
-| `/admin/projects`, `/admin/projects/[id]` | ৬.২ |
 | `/admin/payments`, `/admin/projects/[id]/invoice` | ৬.৩ |
 | `/admin/renewals` | ৬.৪ |
 | `/admin/visitors` | ৬.৫ |

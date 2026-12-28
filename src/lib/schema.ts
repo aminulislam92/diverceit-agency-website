@@ -136,3 +136,23 @@ export type Message = {
   amount: number;
   source: Source;
 };
+
+export type Client = {
+  id: number; name: string; organisation: string; phone: string; email: string; address: string; note: string; created_at: string;
+};
+
+export const PROJECT_STATUS = {
+  waiting: "শুরু হয়নি", running: "চলছে", review: "দেখানো হয়েছে", live: "চালু হয়েছে", stopped: "থেমে গেছে",
+} as const;
+export type ProjectStatus = keyof typeof PROJECT_STATUS;
+export const ACTIVE_STATUS: readonly string[] = ["waiting", "running", "review"];
+
+export type Project = {
+  id: number; client_id: number; message_id: number | null; title: string;
+  /** Agreed price in whole taka; 0 when not settled. */
+  price: number;
+  status: ProjectStatus;
+  /** Dhaka dates, YYYY-MM-DD, or empty. */
+  start_on: string; due_on: string;
+  note: string; created_at: string;
+};

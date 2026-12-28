@@ -9,7 +9,8 @@ import { checkPassword, clientIp, endOtherSessions, endSession, hashPassword, NO
 import { CODE_MINUTES, dropCodes, makeCode, pendingCode, redeemCode } from "@/lib/codes";
 import { allow, byId, get, run, settings, UPLOAD_DIR } from "@/lib/db";
 import { mailProblem, mailReady, savedSmtp, sendMail, tryMail, trySmtp } from "@/lib/mail";
-import { cleanPhone, isEmail, latin } from "@/lib/phone";
+import { isDay, money, text as formText } from "@/lib/parse";
+import { cleanPhone, isEmail } from "@/lib/phone";
 import { collection, isCollection, MESSAGE_STATUS, SETTINGS_FIELDS, SOURCES, type Field, type Message } from "@/lib/schema";
 import { seal } from "@/lib/secret-box";
 import { saveImage } from "@/lib/uploads";
@@ -205,12 +206,12 @@ export async function deleteSmtp() {
   redirect("/admin/settings");
 }
 
-export async function sendTestEmail(): Promise<FormState> {
+export async function sendTestEmail(_: FormState, form: FormData): Promise<FormState> {
   const user = await requireAdmin();
   if (!mailReady()) return { error: "আগে ওপরে মেইল সার্ভারের তথ্য দিয়ে সেভ করুন।" };
   if (!allow(`test-email:${user.id}`, 10, 15)) return { error: TOO_MANY };
-  const s = settings();
-  const to = s.notifyEmail || s.email;
+  const to = String(form.get("to") ?? "").trim().slice(0, 150);
+  if (!isEmail(to)) return { error: "ইমেইলটা ঠিক নেই। যেমন: name@example.com" };
   try {
     await sendMail({ to, subject: "পরীক্ষামূলক ইমেইল", text: "এটা পেয়ে থাকলে Diverce IT ওয়েবসাইট থেকে ইমেইল ঠিকঠাক যাচ্ছে।" });
   } catch (e) {
@@ -298,7 +299,7 @@ export async function saveSettings(_: FormState, form: FormData): Promise<FormSt
 /** Saves a message and what came of it; with no id, adds someone who got in touch another way. */
 export async function saveMessage(id: number | null, _: FormState, form: FormData): Promise<FormState> {
   await requireAdmin();
-  const text = (k: string, max: number) => String(form.get(k) ?? "").replace(/\r\n/g, "\n").trim().slice(0, max);
+  const text = (k: string, max: number) => formText(form, k, max);
   const old = id ? get<Message>("SELECT * FROM messages WHERE id = ?", id) : undefined;
   if (id && !old) return { error: "মেসেজটা আর নেই, হয়তো মুছে ফেলা হয়েছে।" };
 
@@ -313,9 +314,9 @@ export async function saveMessage(id: number | null, _: FormState, form: FormDat
   const source = old ? old.source : text("source", 20);
   if (!Object.hasOwn(SOURCES, source)) return { error: "কোথা থেকে এলেন, সেটা বাছুন।" };
   const followUp = text("follow_up", 10);
-  if (followUp && (!/^\d{4}-\d{2}-\d{2}$/.test(followUp) || Number.isNaN(Date.parse(followUp)))) return { error: "আবার কথা বলার তারিখটা ঠিক করে দিন।" };
-  const amount = Number(latin(text("amount", 20)).replace(/[,\s৳]/g, "") || 0);
-  if (!Number.isInteger(amount) || amount < 0 || amount > 1e10) return { error: "আনুমানিক দাম শুধু সংখ্যায় লিখুন। যেমন: 25000" };
+  if (!isDay(followUp)) return { error: "আবার কথা বলার তারিখটা ঠিক করে দিন।" };
+  const amount = money(text("amount", 20));
+  if (amount === undefined) return { error: "আনুমানিক দাম শুধু সংখ্যায় লিখুন। যেমন: 25000" };
   // What a visitor wrote on the site stays as they wrote it.
   const body = old?.source === "site" ? old.body : text("body", 4000);
   const values = [name, phone, email, text("topic", 150), body, status, text("note", 4000), followUp, amount, source];
@@ -323,6 +324,7 @@ export async function saveMessage(id: number | null, _: FormState, form: FormDat
   if (id) {
     run("UPDATE messages SET name = ?, phone = ?, email = ?, topic = ?, body = ?, status = ?, note = ?, follow_up = ?, amount = ?, source = ? WHERE id = ?", ...values, id);
     revalidatePath("/admin", "layout"); // the count in the menu
+    if (status === "won" && !get("SELECT 1 FROM projects WHERE message_id = ?", id)) return { ok: "সেভ হয়েছে। এবার ওপরের বোতামে চেপে ক্লায়েন্ট ও প্রজেক্ট বানান।" };
     const forgotten = !followUp && (status === "contacted" || status === "quoted");
     return { ok: forgotten ? "সেভ হয়েছে। আবার কথা বলার তারিখ নেই, তাই “আজকের কাজ”-এ আসবে না।" : "সেভ হয়েছে।" };
   }

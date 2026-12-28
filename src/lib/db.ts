@@ -4,7 +4,7 @@ import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { SEED, SEED_SETTINGS } from "@/content/seed";
 import { latin } from "./phone";
-import { OPEN_STATUS, type CollectionName, type EntryOf, type Message, type Settings } from "./schema";
+import { ACTIVE_STATUS, OPEN_STATUS, type Client, type CollectionName, type EntryOf, type Message, type Project, type Settings } from "./schema";
 
 export const DATA_DIR = path.resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || "./data");
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
@@ -26,6 +26,18 @@ const MIGRATIONS = [
      id INTEGER PRIMARY KEY CHECK (id = 1), host TEXT NOT NULL, port INTEGER NOT NULL,
      user TEXT NOT NULL, password TEXT NOT NULL
    );`,
+  `CREATE TABLE clients (
+     id INTEGER PRIMARY KEY, name TEXT NOT NULL, organisation TEXT NOT NULL, phone TEXT NOT NULL, email TEXT NOT NULL,
+     address TEXT NOT NULL, note TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );
+   CREATE TABLE projects (
+     id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE RESTRICT,
+     message_id INTEGER UNIQUE REFERENCES messages(id) ON DELETE SET NULL,
+     title TEXT NOT NULL, price INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'waiting',
+     start_on TEXT NOT NULL DEFAULT '', due_on TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );
+   CREATE INDEX projects_client ON projects (client_id);`,
 ];
 
 function migrate(db: DatabaseSync) {
@@ -121,12 +133,17 @@ export const settings = (): Settings => ({
   ...SEED_SETTINGS, ...JSON.parse(get<{ data: string }>("SELECT data FROM settings WHERE id = 1")!.data),
 });
 
+/** A search box's text as words, and as the start or middle of a phone number when it looks like one. */
+function search(q: string) {
+  const word = q.trim().toLowerCase();
+  // Numbers are kept as 01…, however they are typed.
+  const digits = latin(word).replace(/[\s+()-]/g, "").replace(/^88(?=01)/, "");
+  return { word, tel: /^\d{3,}$/.test(digits) ? digits : "" };
+}
+
 /** Messages, newest first, narrowed by status and by words found in the name, phone, topic, text or note. */
 export function messages({ status = "", q = "" }: { status?: string; q?: string } = {}) {
-  const word = q.trim().toLowerCase();
-  // Numbers are kept as 01…, however they are typed into the search box.
-  const digits = latin(word).replace(/[\s+()-]/g, "").replace(/^88(?=01)/, "");
-  const tel = /^\d{3,}$/.test(digits) ? digits : "";
+  const { word, tel } = search(q);
   return all<Message>(
     `SELECT * FROM messages
      WHERE (?1 = '' OR status = ?1)
@@ -151,6 +168,25 @@ export const upcoming = (today: string, until: string) =>
   all<Message>(
     `SELECT * FROM messages WHERE status IN (${OPEN}) AND follow_up > ? AND follow_up <= ? ORDER BY follow_up, id`, today, until,
   );
+
+export function clients(q = "") {
+  const { word, tel } = search(q);
+  return all<Client & { projects: number }>(
+    `SELECT c.*, (SELECT count(*) FROM projects WHERE client_id = c.id) projects FROM clients c
+     WHERE ?1 = '' OR instr(lower(name || char(10) || organisation || char(10) || email || char(10) || address || char(10) || note), ?1)
+       OR (?2 <> '' AND instr(phone, ?2))
+     ORDER BY c.id DESC LIMIT 500`, word, tel,
+  );
+}
+
+export type ProjectRow = Project & { client: string; organisation: string };
+const PROJECTS = "SELECT p.*, c.name client, c.organisation FROM projects p JOIN clients c ON c.id = p.client_id";
+const ACTIVE = ACTIVE_STATUS.map((s) => `'${s}'`).join(", ");
+
+/** Projects being worked on, the nearest last day first; those without one come after. */
+export const activeProjects = () => all<ProjectRow>(`${PROJECTS} WHERE p.status IN (${ACTIVE}) ORDER BY p.due_on = '', p.due_on, p.id`);
+export const projectsWith = (status: string) => all<ProjectRow>(`${PROJECTS} WHERE p.status = ? ORDER BY p.id DESC LIMIT 500`, status);
+export const projectsOf = (clientId: number) => all<ProjectRow>(`${PROJECTS} WHERE p.client_id = ? ORDER BY p.id DESC`, clientId);
 
 /** Counts one try for this key; false once there have been more than `max` in the window. */
 export function allow(key: string, max: number, minutes: number) {
