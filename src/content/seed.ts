@@ -291,7 +291,7 @@ So we build software that keeps the familiar order of the book. It speaks Bangla
   },
   phone: "01740855599",
   whatsapp: "01740855599",
-  email: "info@diverceit.net",
+  email: "info@diverceit.com",
   address: { bn: "জামালপুর সদর, জামালপুর", en: "Jamalpur Sadar, Jamalpur, Bangladesh" },
   payInfo: { bn: "", en: "" },
   facebook: "", linkedin: "https://www.linkedin.com/in/aminulsdev", youtube: "", notifyEmail: "",
