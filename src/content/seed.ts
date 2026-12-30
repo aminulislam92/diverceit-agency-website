@@ -263,6 +263,11 @@ Run paper and software side by side for the first month. Once the two agree, peo
       answer: { bn: "Excel ফাইল থেকে তথ্য তুলে দেওয়া যায়। খাতা থেকে তুলতে হলে আগে কোন তথ্যগুলো দরকার সেটা ঠিক করি।", en: "Data can be brought in from Excel files. For paper books, we first decide which records are worth moving." },
     },
     {
+      slug: "support",
+      question: { bn: "চালু হওয়ার পর সমস্যা হলে?", en: "What if something goes wrong after launch?" },
+      answer: { bn: "চালু হওয়ার পর এক মাস সাপোর্ট ফ্রি। এর মধ্যে কোনো ভুল ধরা পড়লে ঠিক করে দিই, চালাতে গিয়ে আটকালে দেখিয়ে দিই। নতুন কিছু যোগ করতে চাইলে তার দাম আলাদা, আগেই জানাই।", en: "Support is free for one month after launch. In that time we fix any faults and help your staff when they get stuck. New features are priced separately, and we tell you the price first." },
+    },
+    {
       slug: "outside-jamalpur",
       question: { bn: "জামালপুরের বাইরে কাজ করেন?", en: "Do you work outside Jamalpur?" },
       answer: { bn: "হ্যাঁ। ফোন, WhatsApp আর অনলাইন মিটিংয়ে সারা দেশের কাজ করা যায়। দেশের বাইরের কাজও নিই।", en: "Yes. Phone, WhatsApp and online meetings are enough to work anywhere in Bangladesh, and we take on clients abroad too." },
