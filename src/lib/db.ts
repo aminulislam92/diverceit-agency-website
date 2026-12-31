@@ -4,7 +4,7 @@ import path from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { SEED, SEED_SETTINGS } from "@/content/seed";
 import { latin } from "./phone";
-import { ACTIVE_STATUS, OPEN_STATUS, type Client, type CollectionName, type EntryOf, type Message, type Payment, type Project, type Renewal, type Settings } from "./schema";
+import { ACTIVE_STATUS, OPEN_STATUS, type Client, type CollectionName, type EntryOf, type Message, type Payment, type PayNotice, type Project, type Renewal, type Settings } from "./schema";
 
 export const DATA_DIR = path.resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || "./data");
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
@@ -61,6 +61,16 @@ const MIGRATIONS = [
      day TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1,
      PRIMARY KEY (day, kind, name)
    ) WITHOUT ROWID;`,
+  `ALTER TABLE projects ADD COLUMN pay_token TEXT NOT NULL DEFAULT '';
+   CREATE UNIQUE INDEX projects_token ON projects (pay_token) WHERE pay_token <> '';
+   CREATE TABLE pay_notices (
+     id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+     amount INTEGER NOT NULL CHECK (amount > 0), method TEXT NOT NULL, reference TEXT NOT NULL, paid_on TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'new', reason TEXT NOT NULL DEFAULT '',
+     payment_id INTEGER REFERENCES payments(id) ON DELETE SET NULL,
+     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );
+   CREATE INDEX pay_notices_project ON pay_notices (project_id);`,
 ];
 
 function migrate(db: DatabaseSync) {
@@ -228,9 +238,25 @@ export const paymentsIn = (month: string) => all<PaymentRow>(`${PAYMENTS} WHERE 
 export const paidIn = (month: string) =>
   get<{ n: number }>("SELECT coalesce(sum(amount), 0) n FROM payments WHERE voided_at = '' AND substr(paid_on, 1, 7) = ?", month)!.n;
 
+/** The bill a client's link opens. */
+export const projectByToken = (token: string) =>
+  /^[\w-]{43}$/.test(token) ? get<ProjectRow>(`${PROJECTS} WHERE p.pay_token = ?`, token) : undefined;
+
+/** `used` names another project where the same transaction number is already written down. */
+export type NoticeRow = PayNotice & { title: string; client_id: number; client: string; phone: string; due: number; used: string | null };
+const NOTICES = `SELECT n.*, p.title, p.client_id, c.name client, c.phone,
+  p.price - (SELECT coalesce(sum(amount), 0) FROM payments WHERE project_id = p.id AND voided_at = '') due,
+  (SELECT q.title FROM payments y JOIN projects q ON q.id = y.project_id
+   WHERE y.voided_at = '' AND upper(trim(y.reference)) = n.reference LIMIT 1) used
+  FROM pay_notices n JOIN projects p ON p.id = n.project_id JOIN clients c ON c.id = p.client_id`;
+/** Payments clients say they have made that nobody has checked yet, oldest first. */
+export const newNotices = () => all<NoticeRow>(`${NOTICES} WHERE n.status = 'new' ORDER BY n.id`);
+export const newNoticesOf = (projectId: number) => all<NoticeRow>(`${NOTICES} WHERE n.status = 'new' AND n.project_id = ? ORDER BY n.id`, projectId);
+export const noticesOf = (projectId: number) => all<PayNotice>("SELECT * FROM pay_notices WHERE project_id = ? ORDER BY id", projectId);
+
 /** With the bill for the period that is about to end, when one has been made. */
-export type RenewalRow = Renewal & { client: string; organisation: string; phone: string; bill_id: number | null; bill_price: number; bill_paid: number };
-const RENEWALS = `SELECT r.*, c.name client, c.organisation, c.phone, b.id bill_id, coalesce(b.price, 0) bill_price,
+export type RenewalRow = Renewal & { client: string; organisation: string; phone: string; bill_id: number | null; bill_price: number; bill_paid: number; bill_token: string | null };
+const RENEWALS = `SELECT r.*, c.name client, c.organisation, c.phone, b.id bill_id, coalesce(b.price, 0) bill_price, b.pay_token bill_token,
   (SELECT coalesce(sum(amount), 0) FROM payments WHERE project_id = b.id AND voided_at = '') bill_paid
   FROM renewals r JOIN clients c ON c.id = r.client_id LEFT JOIN projects b ON b.renewal_id = r.id AND b.renewal_due = r.due_on`;
 export const renewal = (id: number) => get<RenewalRow>(`${RENEWALS} WHERE r.id = ?`, id);

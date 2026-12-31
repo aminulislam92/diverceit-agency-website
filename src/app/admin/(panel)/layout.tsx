@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { requireAdmin } from "@/lib/auth";
-import { todo } from "@/lib/db";
+import { newNotices, todo } from "@/lib/db";
 import { num } from "@/lib/i18n";
 import { COLLECTIONS } from "@/lib/schema";
 import { logout } from "../actions";
@@ -11,7 +11,7 @@ import { Avatar, dhakaDay } from "./ui";
 
 export default async function Panel({ children }: { children: ReactNode }) {
   const user = await requireAdmin();
-  const due = todo(dhakaDay()).length;
+  const due = todo(dhakaDay()).length + newNotices().length;
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16rem_1fr]">
       <aside className="border-b-2 border-rule bg-wash p-5 lg:border-r-2 lg:border-b-0">

@@ -31,7 +31,7 @@ export function Footer({ lang, s, work }: { lang: Lang; s: Settings; work: Work[
         </nav>
         <nav aria-label={UI.menu[lang]}>
           <ul className="space-y-2.5">
-            {([["/services", UI.services], ["/about", UI.about], ["/blog", UI.blog], ["/contact", UI.contact], ["/privacy", UI.privacy]] as const).map(([h, l]) => (
+            {([["/services", UI.services], ["/about", UI.about], ["/blog", UI.blog], ["/contact", UI.contact], ["/terms", UI.terms], ["/privacy", UI.privacy]] as const).map(([h, l]) => (
               <li key={h}><Link className={li} href={`/${lang}${h}`}>{l[lang]}</Link></li>
             ))}
             {social.map(([n, u]) => <li key={n}><a className={li} href={u} rel="me noopener" target="_blank">{n}</a></li>)}

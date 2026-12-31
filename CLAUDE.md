@@ -10,7 +10,7 @@ The developer is learning Next.js and speaks Bangla: after each change, explain 
 - Tables and migrations: `docs/02-database.md`
 - Pages, actions, API: `docs/03-routes.md`
 - Task list: `docs/04-task.md`. Write the steps there before starting, tick them when done
-- Server: `docs/deploy.md`. Online payment (planned, not built): `docs/payment-gateway.md`
+- Server: `docs/deploy.md`. Bill links (built) and payment gateway (not built): `docs/payment-gateway.md`
 
 When code changes what a doc says, update the doc in the same change.
 
@@ -33,6 +33,7 @@ Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS 4, SQLite thr
 - SQL always with `?` parameters. Never put a value into the SQL text.
 - Change tables only by adding to the end of `MIGRATIONS`; never edit a released one. Try it on a copy of an old database.
 - Money is a whole number of taka (INTEGER), never a float. What is due is always computed (price minus payments that are not voided), never stored. Payments are voided with a reason, never deleted or edited.
+- What a client reports on a bill link (`pay_notices`) is a claim, not money: only `acceptNotice` turns it into a payment. `pay_token` is a secret: never log it or put it in the sitemap.
 - Times are stored in UTC; days the admin picks (`follow_up`) are Dhaka dates. Use `dhakaDay()` and `when()`.
 - Form values go through `src/lib/parse.ts`: `text()`, `money()`, `isDay()`.
 - Phone numbers go through `cleanPhone()`; Bangla digits must work wherever a number is typed.

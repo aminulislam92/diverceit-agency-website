@@ -7,7 +7,7 @@ import type { FormState } from "./actions";
 type Act = (s: FormState, f: FormData) => Promise<FormState>;
 
 /** A form that keeps what was typed when the server says something is wrong. */
-export function AdminForm({ action, submit, children, className = "space-y-6", clear, quiet }: { action: Act; submit: string; children: ReactNode; className?: string; /** Empty the form once it is saved. */ clear?: boolean; /** A second choice: the button looks like a link. */ quiet?: boolean }) {
+export function AdminForm({ action, submit, children, className = "space-y-6", clear, quiet }: { action: Act; submit: string; children?: ReactNode; className?: string; /** Empty the form once it is saved. */ clear?: boolean; /** A second choice: the button looks like a link. */ quiet?: boolean }) {
   // Too-big pictures are stopped here: the server refuses the whole request without a message.
   const checked: Act = async (s, f) =>
     [...f.values()].some((v) => v instanceof File && v.size > 5 * 1024 * 1024) ? { error: "ছবিটা ৫ MB-এর বেশি। ছোট করে আবার দিন।" } : action(s, f);
@@ -106,6 +106,21 @@ export function FieldInput({ f, value }: { f: Field; value: unknown }) {
         ? <select id={f.name} name={f.name} defaultValue={v || f.options[0].value} className="field">{f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
         : one(f.name, v, f.label)}
     </div>
+  );
+}
+
+/** A text to pass on, with a button that copies it. */
+export function Copy({ text, label }: { text: string; label: string }) {
+  const [done, setDone] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input ref={ref} readOnly value={text} aria-label={label} onFocus={(e) => e.currentTarget.select()} className="field min-w-0 flex-1" />
+      <button type="button" className="btn-line min-h-11 text-base" onClick={() => {
+        ref.current?.select();
+        navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 2000); }, () => {});
+      }}>{done ? "কপি হয়েছে" : "কপি করুন"}</button>
+    </>
   );
 }
 

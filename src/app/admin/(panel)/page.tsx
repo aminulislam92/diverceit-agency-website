@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { activeProjects, all, get, paidIn, renewalsBy, todo, unpaidProjects, upcoming } from "@/lib/db";
+import { activeProjects, all, get, newNotices, paidIn, renewalsBy, todo, unpaidProjects, upcoming } from "@/lib/db";
 import { date, num, tr, type Text } from "@/lib/i18n";
 import { total } from "@/lib/visits";
 import { COLLECTIONS, isCollection, MESSAGE_STATUS, type Message } from "@/lib/schema";
-import { daysBetween, dhakaDay, Head, messageLink, MonthChart, ProjectList, Reach, RenewalList, when } from "./ui";
+import { daysBetween, dhakaDay, Head, messageLink, MonthChart, NoticeList, ProjectList, Reach, RenewalList, when } from "./ui";
 
 /** One person to talk to: who, why now, and how to reach them. */
 function Person({ m, why, late }: { m: Message; why: string; late?: boolean }) {
@@ -21,6 +21,7 @@ function Person({ m, why, late }: { m: Message; why: string; late?: boolean }) {
 export default function Dashboard() {
   const today = dhakaDay();
   const due = todo(today);
+  const notices = newNotices();
   const next = upcoming(today, dhakaDay(7));
   const projects = activeProjects();
   const ending = renewalsBy(dhakaDay(30));
@@ -34,6 +35,14 @@ export default function Dashboard() {
   return (
     <>
       <Head title="আজকের কাজ"><Link href="/admin/messages/new" className="btn-red min-h-11 text-base">কাস্টমার যোগ করুন</Link></Head>
+
+      {notices.length > 0 && (
+        <section className="mb-10">
+          <h2 className="text-2xl sm:text-2xl">টাকা দেওয়ার খবর</h2>
+          <p className="mt-1 mb-3">নিজের বিকাশ বা ব্যাংকে টাকা এসেছে কি না দেখে তবেই “টাকা এসেছে” চাপুন।</p>
+          <NoticeList items={notices} />
+        </section>
+      )}
 
       {due.length === 0
         ? <p className="border-y-2 border-rule py-5 text-lg">আজ কাউকে ফোন করা বাকি নেই। নতুন মেসেজ এলে বা কারও সঙ্গে কথা বলার দিন হলে এখানে দেখাবে।</p>

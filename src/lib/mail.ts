@@ -1,6 +1,7 @@
 import "server-only";
 import nodemailer from "nodemailer";
 import { get, settings } from "./db";
+import { date, num } from "./i18n";
 import { unseal } from "./secret-box";
 import { siteUrl } from "./site";
 
@@ -55,6 +56,16 @@ export function notifyNewMessage(m: { name: string; phone: string; email: string
     replyTo: m.email || undefined,
     subject: `নতুন মেসেজ: ${m.name}`,
     text: `নাম: ${m.name}\nফোন: ${m.phone}\nইমেইল: ${m.email || "দেননি"}\nবিষয়: ${m.topic || "বলেননি"}\n\n${m.body}\n\n${siteUrl}/admin/messages`,
+  });
+}
+
+/** A client says they have paid: the admin has to check it against their own account. */
+export function notifyPayNotice(m: { client: string; title: string; amount: number; method: string; reference: string; paidOn: string; projectId: number }) {
+  const s = settings();
+  return tryMail({
+    to: s.notifyEmail || s.email,
+    subject: `টাকা দেওয়ার খবর: ${m.client}, ৳${num(m.amount, "bn")}`,
+    text: `${m.client} জানিয়েছেন টাকা দিয়েছেন। নিজের হিসাবে টাকা এসেছে কি না দেখে তবেই অনুমোদন দিন।\n\nকাজ: ${m.title}\nটাকা: ৳${num(m.amount, "bn")}\nকীভাবে: ${m.method}\nলেনদেন নম্বর: ${m.reference}\nতারিখ: ${date(m.paidOn, "bn")}\n\n${siteUrl}/admin/projects/${m.projectId}`,
   });
 }
 

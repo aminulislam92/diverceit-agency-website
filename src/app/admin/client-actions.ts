@@ -73,6 +73,7 @@ export async function deleteProject(id: number) {
   await requireAdmin();
   // As above: money that was written down keeps its project.
   if (get("SELECT 1 FROM payments WHERE project_id = ?", id)) redirect(`/admin/projects/${id}`);
+  if (get("SELECT 1 FROM pay_notices WHERE project_id = ? AND status = 'new'", id)) redirect(`/admin/projects/${id}`);
   run("DELETE FROM projects WHERE id = ?", id);
   redirect("/admin/projects?deleted=1");
 }

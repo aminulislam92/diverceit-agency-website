@@ -22,6 +22,8 @@
 | `/about` | `about/page.tsx` | settings |
 | `/contact` (`?topic=` দিলে বিষয় বাছা থাকে) | `contact/page.tsx` | settings, service, work |
 | `/privacy` | `privacy/page.tsx` | ওই ফাইলেই লেখা |
+| `/terms` | `terms/page.tsx` | শর্তাবলি ও টাকা ফেরতের নীতি; ওই ফাইলেই লেখা |
+| `/pay/[token]` | `pay/[token]/page.tsx` | একটা প্রজেক্টের বিল; লিংক গোপন, সার্চ ইঞ্জিন ও sitemap-এ নেই |
 | অন্য কিছু | `[...rest]` → `not-found.tsx` | ৪০৪ |
 
 সব পাতা প্রতিবার নতুন করে তৈরি হয় (`force-dynamic`), তাই অ্যাডমিনে সেভ করলেই সাইটে দেখা যায়।
@@ -56,6 +58,7 @@
 | অ্যাকশন | ফাইল | লগইন লাগে | কাজ |
 |---|---|---|---|
 | `sendMessage` | `src/lib/send-message.ts` | না | যোগাযোগ ফর্ম; বট ঠেকানো, সীমা, জমা, তারপর ইমেইল |
+| `sendNotice` | `src/lib/send-notice.ts` | না (লিংকের token লাগে) | ক্লায়েন্টের টাকা দেওয়ার খবর; জমা হিসেবে ধরা হয় না |
 | `login`, `logout` | `src/app/admin/actions.ts` | না | সেশন শুরু ও শেষ |
 | `changePassword` | ওই | হ্যাঁ | বদলালে অন্য সব ডিভাইস লগআউট |
 | `saveProfile` | ওই | হ্যাঁ | নাম ও ছবি |
@@ -70,6 +73,8 @@
 | `saveClient`, `deleteClient`, `saveProject`, `deleteProject` | `src/app/admin/client-actions.ts` | হ্যাঁ | ক্লায়েন্ট ও প্রজেক্ট |
 | `saveRenewal`, `deleteRenewal`, `billRenewal`, `extendRenewal` | `src/app/admin/renewal-actions.ts` | হ্যাঁ | নবায়ন, তার বিল, মেয়াদ বাড়ানো |
 | `savePayment`, `voidPayment` | `src/app/admin/money-actions.ts` | হ্যাঁ | জমা লেখা ও বাতিল |
+| `makePayLink`, `closePayLink` | ওই | হ্যাঁ | বিলের লিংক বানানো, বদলানো, বন্ধ করা |
+| `acceptNotice`, `rejectNotice` | ওই | হ্যাঁ | টাকা দেওয়ার খবর থেকে জমা লেখা, বা কারণসহ ফেরত |
 | `startProject` | `src/app/admin/client-actions.ts` | হ্যাঁ | "কাজ পাওয়া গেছে" মেসেজ থেকে ক্লায়েন্ট ও প্রজেক্ট |
 | `uploadImage`, `deleteImage` | `src/app/admin/actions.ts` | হ্যাঁ | ছবি: JPG, PNG, WebP, GIF, AVIF; ৫ MB পর্যন্ত |
 
@@ -93,8 +98,4 @@
 
 ## ৭. পরিকল্পনা (এখনো তৈরি হয়নি)
 
-| ঠিকানা | ধাপ |
-|---|---|
-| `/pay/[token]`, `/api/pay/…` | ৬.৬, পেমেন্ট গেটওয়ে নিলে |
-
-`/pay/…` বানালে `src/proxy.ts`-এ ছাড় দিতে হবে, নইলে সামনে ভাষা বসিয়ে দেবে।
+`/api/pay/…`: ধাপ ৬.৭, পেমেন্ট গেটওয়ে নিলে।

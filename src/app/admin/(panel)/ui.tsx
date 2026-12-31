@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { paidIn, type PaymentRow, type ProjectRow, type RenewalRow } from "@/lib/db";
+import { paidIn, type NoticeRow, type PaymentRow, type ProjectRow, type RenewalRow } from "@/lib/db";
 import { dhakaDay } from "@/lib/day";
 import { date, num, phone } from "@/lib/i18n";
 import { ACTIVE_STATUS, PAY_METHODS, PROJECT_STATUS, RENEWAL_KINDS, type Message } from "@/lib/schema";
-import { waTo } from "@/lib/site";
-import { voidPayment } from "../money-actions";
+import { siteUrl, waTo } from "@/lib/site";
+import { acceptNotice, rejectNotice, voidPayment } from "../money-actions";
 import { AdminForm } from "../forms";
 
 export function Head({ title, children }: { title: string; children?: ReactNode }) {
@@ -120,6 +120,39 @@ export function PaymentList({ items, showProject = true }: { items: PaymentRow[]
   );
 }
 
+/** Payments clients say they have made. Red until checked: money may have come in that isn't in the books. */
+export function NoticeList({ items, showProject = true }: { items: NoticeRow[]; showProject?: boolean }) {
+  return (
+    <ul className="border-t-2 border-rule">
+      {items.map((n) => (
+        <li key={n.id} className="border-b-2 border-rule py-4">
+          <p><span className="text-lg font-bold">৳{num(n.amount, "bn")}</span><span className="ml-3">{PAY_METHODS[n.method].bn}, {date(n.paid_on, "bn")}</span></p>
+          <p>লেনদেন নম্বর: <span className="font-bold break-all select-all">{n.reference}</span></p>
+          {showProject && <p><Link href={`/admin/projects/${n.project_id}`} className="hover:underline">{n.client}, {n.title}</Link></p>}
+          <p className="text-soft">জানিয়েছেন {when(n.created_at)}, এখন বাকি ৳{num(n.due, "bn")}</p>
+          {n.used && <p className="font-medium text-red">সাবধান: এই লেনদেন নম্বর আগেই “{n.used}”-এ জমা লেখা আছে।</p>}
+          <div className="mt-3 flex flex-wrap items-start gap-x-8 gap-y-3">
+            <details className="open:basis-full">
+              <summary className="font-semibold text-red underline underline-offset-4">টাকা এসেছে</summary>
+              <AdminForm action={acceptNotice.bind(null, n.id)} submit="জমা লিখুন" className="mt-3 max-w-sm space-y-3">
+                <label className="block"><span className="mb-1.5 block font-semibold">আপনার হিসাবে কত এসেছে?</span><input name="amount" inputMode="numeric" defaultValue={n.amount} className="field" /></label>
+              </AdminForm>
+            </details>
+            <details className="open:basis-full">
+              <summary className="underline underline-offset-4 hover:text-red">মেলেনি</summary>
+              <AdminForm action={rejectNotice.bind(null, n.id)} submit="মেলেনি বলে জানান" className="mt-3 max-w-sm space-y-3">
+                <label className="block"><span className="mb-1.5 block font-semibold">কেন?<span className="ml-2 font-normal text-soft">ক্লায়েন্ট এটা দেখবেন</span></span><input name="reason" maxLength={300} placeholder="এই নম্বরে কোনো টাকা আসেনি" className="field" /></label>
+              </AdminForm>
+            </details>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export const payLink = (token: string, lang = "bn") => `${siteUrl}/${lang}/pay/${token}`;
+
 export const monthName = (m: string, month: "short" | "long" = "long", year = true) =>
   new Date(`${m}-01T00:00:00Z`).toLocaleDateString("bn-BD", { month, ...(year && { year: "numeric" }), timeZone: "UTC" });
 
@@ -160,7 +193,7 @@ export const remindRenewal = (r: RenewalRow) =>
     r.phone,
     `আসসালামু আলাইকুম। Diverce IT থেকে বলছি। “${r.title}” (${RENEWAL_KINDS[r.kind]})-এর মেয়াদ ${date(r.due_on, "bn")} তারিখে শেষ ${r.due_on < dhakaDay() ? "হয়ে গেছে" : "হবে"}।${
       r.amount ? ` নবায়ন ফি ৳${num(r.bill_id ? r.bill_price - r.bill_paid || r.amount : r.amount, "bn")}।` : ""
-    } চালু রাখতে চাইলে জানাবেন। ধন্যবাদ।`,
+    }${r.bill_token && r.bill_paid < r.bill_price ? ` বিল ও টাকা দেওয়ার নিয়ম: ${payLink(r.bill_token)}` : ""} চালু রাখতে চাইলে জানাবেন। ধন্যবাদ।`,
   );
 
 export function RenewalList({ items, showClient = true }: { items: RenewalRow[]; showClient?: boolean }) {

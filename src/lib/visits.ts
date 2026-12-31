@@ -14,7 +14,7 @@ export const SOURCE_NAMES: Record<string, string> = {
 export const count = (kind: CountKind, name: string) =>
   run("INSERT INTO counts (day, kind, name) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET n = n + 1", dhakaDay(), kind, name);
 
-export const PAGES = ["", "/work", "/services", "/about", "/blog", "/contact", "/privacy"];
+export const PAGES = ["", "/work", "/services", "/about", "/blog", "/contact", "/terms", "/privacy"];
 
 /** Only pages that exist are counted, so made-up addresses can't fill the table. */
 export function isPage(path: string) {

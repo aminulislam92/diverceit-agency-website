@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { all, paymentsOf, project } from "@/lib/db";
-import { num } from "@/lib/i18n";
+import { all, newNoticesOf, paymentsOf, project, settings } from "@/lib/db";
+import { num, tr } from "@/lib/i18n";
 import { PAY_METHODS, PROJECT_STATUS, type Client } from "@/lib/schema";
 import { waTo } from "@/lib/site";
 import { deleteProject, saveProject } from "../../../client-actions";
-import { savePayment } from "../../../money-actions";
-import { AdminForm, Delete } from "../../../forms";
-import { dhakaDay, Head, PaymentList, Reach, Saved, type Flags } from "../../ui";
+import { closePayLink, makePayLink, savePayment } from "../../../money-actions";
+import { AdminForm, Copy, Delete } from "../../../forms";
+import { dhakaDay, Head, NoticeList, PaymentList, payLink, Reach, Saved, type Flags } from "../../ui";
 
 export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Flags & { made?: string; client?: string }> }) {
   const { id } = await params;
@@ -17,11 +17,13 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const clients = all<Client>("SELECT * FROM clients ORDER BY name");
   const client = p && clients.find((c) => c.id === p.client_id);
   const payments = p ? paymentsOf(p.id) : [];
+  const notices = p ? newNoticesOf(p.id) : [];
   const due = p ? p.price - p.paid : 0;
+  const link = p?.pay_token && due > 0 ? payLink(p.pay_token) : "";
   const remind = p && client?.phone && due > 0 &&
     waTo(
       client.phone,
-      `আসসালামু আলাইকুম। Diverce IT থেকে বলছি। “${p.title}” কাজের মোট ৳${num(p.price, "bn")}, জমা হয়েছে ৳${num(p.paid, "bn")}, বাকি আছে ৳${num(due, "bn")}। কবে দিতে সুবিধা হবে জানালে ভালো হয়। ধন্যবাদ।`,
+      `আসসালামু আলাইকুম। Diverce IT থেকে বলছি। “${p.title}” কাজের মোট ৳${num(p.price, "bn")}, জমা হয়েছে ৳${num(p.paid, "bn")}, বাকি আছে ৳${num(due, "bn")}।${link ? ` বিল ও টাকা দেওয়ার নিয়ম এখানে: ${link}` : ""} কবে দিতে সুবিধা হবে জানালে ভালো হয়। ধন্যবাদ।`,
     );
   const label = "mb-1.5 block font-semibold";
   return (
@@ -52,6 +54,13 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <div key={k}><dt className="text-soft">{k}</dt><dd className={`text-xl font-bold sm:text-3xl ${k === "বাকি" && due > 0 ? "text-red" : ""}`}>৳{num(v, "bn")}</dd></div>
             ))}
           </dl>
+          {notices.length > 0 && (
+            <div className="mb-8">
+              <h3>টাকা দেওয়ার খবর</h3>
+              <p className="mt-1 mb-3">নিজের বিকাশ বা ব্যাংকে টাকা এসেছে কি না দেখে তবেই “টাকা এসেছে” চাপুন।</p>
+              <NoticeList items={notices} showProject={false} />
+            </div>
+          )}
           {payments.length > 0 && <PaymentList items={payments} showProject={false} />}
           {p.price === 0 && <p>টাকার হিসাব রাখতে আগে নিচে মোট দাম লিখে সেভ করুন।</p>}
           {due > 0 && (
@@ -67,6 +76,23 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <div><label htmlFor="pay_note" className={label}>নোট<span className="ml-2 font-normal text-soft">যেমন: প্রথম কিস্তি</span></label><input id="pay_note" name="pay_note" maxLength={500} className="field" /></div>
               </AdminForm>
             </details>
+          )}
+          {due > 0 && p.status !== "stopped" && (
+            <div className="mt-8">
+              <h3>বিলের লিংক</h3>
+              <p className="mt-1 max-w-xl">ক্লায়েন্ট এই লিংকে কত বাকি দেখেন, আর টাকা দিয়ে লেনদেন নম্বর লিখে জানান। লিংক যাঁর কাছে আছে তিনিই দেখতে পাবেন।</p>
+              {!tr(settings().payInfo, "bn") && <p className="mt-2 font-medium text-red">কোথায় টাকা পাঠাবেন সেটা এখনো লেখা নেই। <Link className="link" href="/admin/settings">সেটিংসে “কীভাবে টাকা দেবেন” লিখুন</Link></p>}
+              {p.pay_token ? (
+                <>
+                  <div className="mt-3 flex max-w-xl flex-wrap items-center gap-3"><Copy text={payLink(p.pay_token)} label="বিলের লিংক" /></div>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
+                    <a className="link" href={payLink(p.pay_token)} target="_blank">খুলে দেখুন</a>
+                    <AdminForm action={makePayLink.bind(null, p.id)} submit="নতুন লিংক, আগেরটা বন্ধ" quiet />
+                    <AdminForm action={closePayLink.bind(null, p.id)} submit="লিংক বন্ধ করুন" quiet />
+                  </div>
+                </>
+              ) : <AdminForm action={makePayLink.bind(null, p.id)} submit="লিংক বানান" className="mt-3" />}
+            </div>
           )}
           <h2 className="mt-12 text-2xl sm:text-2xl">প্রজেক্টের তথ্য</h2>
         </section>
@@ -92,7 +118,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <div><label htmlFor="note" className={label}>নোট</label><textarea id="note" name="note" rows={5} defaultValue={p?.note} className="field" /></div>
         </AdminForm>
       )}
-      {p && <div className="mt-10 border-t-2 border-rule pt-6">{payments.length ? <p className="text-soft">টাকার হিসাব লেখা আছে, তাই প্রজেক্টটা মোছা যায় না। দরকার হলে অবস্থা “থেমে গেছে” করুন।</p> : <Delete action={deleteProject.bind(null, p.id)} what="প্রজেক্টটা" />}</div>}
+      {p && <div className="mt-10 border-t-2 border-rule pt-6">{payments.length ? <p className="text-soft">টাকার হিসাব লেখা আছে, তাই প্রজেক্টটা মোছা যায় না। দরকার হলে অবস্থা “থেমে গেছে” করুন।</p> : notices.length ? <p className="text-soft">টাকা দেওয়ার খবর এসেছে, সেটা দেখার আগে প্রজেক্টটা মোছা যায় না।</p> : <Delete action={deleteProject.bind(null, p.id)} what="প্রজেক্টটা" />}</div>}
     </>
   );
 }

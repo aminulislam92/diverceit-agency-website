@@ -71,7 +71,7 @@ export default async function Visitors({ searchParams }: { searchParams: Promise
   // The same page in Bangla and English is one line here.
   const names = new Map<string, string>([
     ["", "হোম"], ["/work", tr(UI.work, "bn")], ["/services", tr(UI.services, "bn")], ["/about", tr(UI.about, "bn")],
-    ["/blog", tr(UI.blog, "bn")], ["/contact", tr(UI.contact, "bn")], ["/privacy", tr(UI.privacy, "bn")],
+    ["/blog", tr(UI.blog, "bn")], ["/contact", tr(UI.contact, "bn")], ["/terms", tr(UI.terms, "bn")], ["/privacy", tr(UI.privacy, "bn")],
     ...list("work", { drafts: true }).map((w): [string, string] => [`/work/${w.slug}`, tr(w.title, "bn")]),
     ...list("post", { drafts: true }).map((p): [string, string] => [`/blog/${p.slug}`, tr(p.title, "bn")]),
   ]);

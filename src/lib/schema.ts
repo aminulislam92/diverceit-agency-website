@@ -92,7 +92,7 @@ export const SETTINGS_FIELDS: Field[] = [
   { name: "whatsapp", label: "WhatsApp নম্বর", type: "text", required: true, hint: "১১ সংখ্যা, ইংরেজিতে" },
   { name: "email", label: "ইমেইল", type: "text", required: true },
   { name: "address", label: "ঠিকানা", type: "text", i18n: true },
-  { name: "payInfo", label: "কীভাবে টাকা দেবেন", type: "textarea", i18n: true, hint: "শুধু ইনভয়েসে দেখায়। যেমন বিকাশ নম্বর, ব্যাংকের নাম ও হিসাব" },
+  { name: "payInfo", label: "কীভাবে টাকা দেবেন", type: "textarea", i18n: true, hint: "শুধু ইনভয়েস আর বিলের লিংকে দেখায়। যেমন বিকাশ নম্বর, ব্যাংকের নাম ও হিসাব" },
   { name: "facebook", label: "Facebook লিংক", type: "url" },
   { name: "linkedin", label: "LinkedIn লিংক", type: "url" },
   { name: "youtube", label: "YouTube লিংক", type: "url" },
@@ -158,6 +158,8 @@ export type Project = {
   /** Dhaka dates, YYYY-MM-DD, or empty. */
   start_on: string; due_on: string;
   note: string; created_at: string;
+  /** The secret part of the bill's link; empty when there is no link. */
+  pay_token: string;
 };
 
 export const PAY_METHODS = {
@@ -176,6 +178,17 @@ export type Payment = {
   /** Set when it was written by mistake: it stays on record but no longer counts. */
   voided_at: string; void_reason: string;
   created_at: string;
+};
+
+/** Ways to pay that leave a transaction number a client can send us. */
+export const SENT_METHODS = ["bkash", "nagad", "rocket", "bank"] as const;
+
+/** A client says they have paid. It counts for nothing until an admin has checked it. */
+export type PayNotice = {
+  id: number; project_id: number; amount: number; method: (typeof SENT_METHODS)[number];
+  /** In capitals, without spaces. */
+  reference: string;
+  paid_on: string; status: "new" | "accepted" | "rejected"; reason: string; payment_id: number | null; created_at: string;
 };
 
 export const RENEWAL_KINDS = {
