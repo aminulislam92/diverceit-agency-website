@@ -22,7 +22,9 @@ const TEXT = {
 
 ## টাকা ফেরত
 
-**অগ্রিমের টাকা ফেরত দেওয়া হয় না।** আপনি মাঝপথে কাজ বন্ধ করলেও নয়। তাই অগ্রিম দেওয়ার আগে লিখিত দামটা ভালো করে পড়ুন, আর প্রশ্ন থাকলে আগেই জিজ্ঞেস করুন।
+**আপনি মাঝপথে কাজ বন্ধ করলে অগ্রিমের টাকা ফেরত দেওয়া হয় না।** তাই অগ্রিম দেওয়ার আগে লিখিত দামটা ভালো করে পড়ুন, আর প্রশ্ন থাকলে আগেই জিজ্ঞেস করুন।
+
+তবে আমরা কাজ শেষ করতে না পারলে, যে অংশ দেওয়া হয়নি তার টাকা ফেরত দেব।
 
 ## মাঝপথে বদল
 
@@ -55,7 +57,9 @@ We put three things in writing: what is included, how long it takes and what it 
 
 ## Refunds
 
-**The advance is not refundable,** even if you stop the work partway. Please read the quote carefully before you pay, and ask us anything that isn't clear.
+**If you stop the work partway, the advance is not refunded.** Please read the quote carefully before you pay, and ask us anything that isn't clear.
+
+If we are unable to finish the work, we refund what you paid for the part we didn't deliver.
 
 ## Changes along the way
 
